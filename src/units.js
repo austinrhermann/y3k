@@ -1,17 +1,17 @@
 // Stats and weapons. Size and bulk set armor, speed and jets; the guns on the model set the loadout
 import {groups} from './models/hardpoints.js';
 // How much bigger than its drawing everything is built. Mechs, giants and tanks are brought to the height in the roster (set on
-// the model when it is made), soldiers are IS times life size, gunships are vehicle size. MS is what wrecked mechs use
-import {HEAVY} from './roster.js';
-export const MS=2.616,IS=1.625;export const scaleOf=(cls,p)=>cls==='I'?IS:cls==='A'?1.3:p.userData.k;
+// the model when it is made), soldiers are IS times life size, gunships are vehicle size
+import {HEAVY,FIT} from './roster.js';
+const MS=2.616;export const IS=1.625;export const scaleOf=(cls,p)=>cls==='I'?IS:cls==='A'?1.3:p.userData.k;
 const cl=(v,a,b)=>v<a?a:v>b?b:v;
 // taller is slower: full speed at soldier height, a third of it at giant height
 const slow=H=>1-cl((H-7)/56,0,1)*2/3;
 export const CLASS={S:{hp:840,dps:73,turn:4.2,tor:4.6,acc:30,sc:1},M:{hp:2250,dps:129,turn:3.0,tor:3.4,acc:22,sc:1},G:{hp:13000,dps:504,turn:.7,tor:1.0,acc:6,sc:3},I:{hp:38,dps:5,turn:7,tor:7,acc:24,sc:1},A:{hp:310,dps:24,turn:1.5,tor:1.5,acc:14,sc:1},T:{hp:720,dps:62,turn:1.8,tor:1.7,acc:11,sc:1}};
 // Damage per second a unit can keep up with all its guns on one target, heat and reloads counted. It only depends on height, so
 // every army's 27 m mech hits as hard as the next one. EDGE says how much more (or less) a weapon type is worth in a real
-// battle than its number, from fights between the armies: those types get a little less (or more) damage to make up for it
-const DPS={S:H=>80*(H/12)**.9,M:H=>170*(H/20)**1.07,G:()=>900},EDGE={rail:1.75,mis:1.14,clu:1.12,rif:1.06,box:1.04,can:1.03,las:1.05,rkt:1,inc:.9,rot:.9,vls:.9,flk:.45,mor:.45,gl:.4};
+// battle than its number, for scouts, mechs and giants, from fights between the armies: those types get less (or more) damage to make up for it
+const DPS={S:H=>80*(H/12)**.9,M:H=>170*(H/20)**1.07,G:()=>900},EDGE={rail:[1.85,1.5,1.5],clu:[1.15,1.3,1.65],mis:[1.1,1.2,1.35],vls:[1.1,1.35,1.4],rkt:[.95,1.15,1.25],can:[1.03,1,.9],rif:[1.4,.8,1.2],box:[1.1,.76,1],las:[1,.85,.75],inc:[1,1,1],rot:[.88,.86,.58],mor:[.35,.3,.4],gl:[.3,.36,.15],flk:[.25,.12,.2]};
 // How they share it between their guns. Rapid guns overheat after HEAT[0] seconds of fire and then need HEAT[1] seconds to vent,
 // everything that hits hard takes SLOW times longer between shots or salvos
 const HEAT={rot:[9,3.4],dru:[3.6,3.6],box:[4,3.8],can:[4.4,4],las:[5,3.5],arc:[2.8,3.6],inf:[3.4,2.6]},SLOW={rail:2,rif:1.9,can:1.9,flk:1.7,cry:1.8,sab:1.5,big:1.8,str:1.8};
@@ -31,7 +31,7 @@ const DIRECT=new Set(['rot','can','dru','box','rif','las','rail','sab']);
 const NAME={rot:'ROTARY',dru:'DRUM GUN',box:'BOX GUN',rif:'LONG RIFLE',las:'LASER',rail:'RAILGUN',mis:'MISSILES',vls:'TOP MISSILES',rkt:'ROCKETS',mor:'MORTAR',big:'WARHEAD',dro:'DRONES',sab:'BEAM SABER',gl:'GRENADES',flk:'SCATTERGUN',plm:'PLASMA MORTAR',emp:'EMP MISSILES',arc:'ARC PROJECTOR',str:'ORBITAL STRIKE',inc:'ROCKET POD',clu:'CLUSTER MISSILES',cry:'COOLANT SHELLS',ann:'ANNIHILATOR'};
 export const FOOT=()=>[hot({t:'inf',name:'RIFLE',slot:0,mz:[],rof:9,v:300,spr:.006,rng:140,spl:0,dmg:6,w:.07,cd:0,idx:0,rec:0,fp:1}),{t:'rkt',name:'LAUNCHER',slot:1,mz:[],sal:1,iv:.1,rl:4.2,v:120,rng:180,spl:4.2*BLAST,dmg:120,pen:3,w:.22,cd:0,idx:0,left:0,it:0,rec:0,fp:1}];
 // fit: scale of the gun barrels against the full size drawing, H and k: height and scale of the finished machine
-export function loadout(marks,cls,fit=1,H=27,k=MS){const C=CLASS[cls],Z=sized(H);if(cls==='A')return[hot({t:'rot',name:'ROTARY',slot:0,mz:[],rof:11,v:420,spr:.016,rng:170,spl:0,dmg:C.dps/11*HARD.rot,w:.16,c:.12,cd:0,idx:0,sp:0,rec:0}),{t:'rkt',name:'ROCKETS',slot:1,mz:[],sal:4,iv:.18,rl:9.5,v:165,spr:.02,rng:170,spl:4.5*BLAST,dmg:C.dps*1.4,w:.22,c:.12,cd:3,idx:0,left:0,it:0,sp:0,rec:0}];if(cls==='T'){const mz=marks.filter(w=>w.t==='can').map(w=>({part:w.part,p:w.p,d:w.d,n:1}));return[{t:'can',name:'TANK GUN',slot:0,mz,rof:.15,v:105,arc:1,el:.12,spr:.006,rng:260,spl:6.5,dmg:290*HARD.can,w:.8,sz:1.6,c:.34,cd:2+Math.random()*4,idx:0,sp:0,rec:1}]}if(cls==='I')return[hot({t:'inf',name:'RIFLE',slot:0,mz:marks.filter(w=>w.part==='weapon').map(w=>({part:w.part,p:w.p,d:w.d,n:1})),rof:3,v:260,spr:.02,rng:75,spl:0,dmg:C.dps/3,w:.05,cd:Math.random(),idx:0,rec:0})];
+export function loadout(marks,cls,fit=1,H=27,k=MS,id=''){const C=CLASS[cls],Z=sized(H);if(cls==='A')return[hot({t:'rot',name:'ROTARY',slot:0,mz:[],rof:11,v:420,spr:.016,rng:170,spl:0,dmg:C.dps/11*HARD.rot,w:.16,c:.12,cd:0,idx:0,sp:0,rec:0}),{t:'rkt',name:'ROCKETS',slot:1,mz:[],sal:4,iv:.18,rl:9.5,v:165,spr:.02,rng:170,spl:4.5*BLAST,dmg:C.dps*1.4,w:.22,c:.12,cd:3,idx:0,left:0,it:0,sp:0,rec:0}];if(cls==='T'){const mz=marks.filter(w=>w.t==='can').map(w=>({part:w.part,p:w.p,d:w.d,n:1}));return[{t:'can',name:'TANK GUN',slot:0,mz,rof:.15,v:105,arc:1,el:.12,spr:.006,rng:260,spl:6.5,dmg:290*HARD.can,w:.8,sz:1.6,c:.34,cd:2+Math.random()*4,idx:0,sp:0,rec:1}]}if(cls==='I')return[hot({t:'inf',name:'RIFLE',slot:0,mz:marks.filter(w=>w.part==='weapon').map(w=>({part:w.part,p:w.p,d:w.d,n:1})),rof:3,v:260,spr:.02,rng:75,spl:0,dmg:C.dps/3,w:.05,cd:Math.random(),idx:0,rec:0})];
  let G=groups(marks),sum=0;for(const g of G){g.n=g.mz.reduce((a,m)=>a+m.n,0);g.cn=g.c*fit/C.sc;g.w=(BASE[g.t]||1)*(g.t==='can'||g.t==='las'?cl(g.cn/.2,.55,2.2):1)*Math.sqrt(g.mz.length);if(!g.ex)sum+=g.w}
  // scouts carry two weapons and no more
  if(cls==='S'&&G.length>2){G=G.sort((a,b)=>!!a.ex-!!b.ex||b.w-a.w).slice(0,2);sum=G.reduce((a,g)=>a+(g.ex?0:g.w),0)}
@@ -46,7 +46,7 @@ export function loadout(marks,cls,fit=1,H=27,k=MS){const C=CLASS[cls],Z=sized(H)
    case'arc':Object.assign(w,{rof:2.2,rng:62,rec:.05});break;case'str':Object.assign(w,{sal:1,iv:.1,rl:9,spl:10,rng:280,strike:1.15});break;case'inc':Object.assign(w,{sal:6,iv:.13,rl:5,v:165,spl:4,rng:180,spr:.03});break;case'clu':Object.assign(w,{sal:Math.min(n,3),iv:.22,rl:5.6,v:115,home:2,spl:3.8,rng:230,split:7});break;case'cry':Object.assign(w,{rof:1.2,v:260,rng:170,spl:4.5,rec:.35});break;case'ann':Object.assign(w,{sal:1,iv:.1,rl:7.5,v:70,spl:9,rng:230,rec:.8});break}
   if(g.t==='dro'||g.t==='emp'||g.t==='clu')w.home=w.home||2;w.rng*=far;if(w.v)w.v*=1.15;if(w.spl)w.spl*=wide;w.rof&&(w.rof/=Z.rof);w.rl&&(w.rl*=Z.rl);w.rec*=Z.rec;w.w=cl(w.w*Z.sz,.2,5);w.beam=Z.beam;w.sz=Z.sz;if(ROCKET.has(w.t))w.spl=Math.min(w.spl*BLAST,Math.max(w.spl,BLASTMAX));if(w.mel)w.rng*=1.4;const nx=G.filter(q=>q.ex).length,xs=Math.min(.18,.36/(nx||1)),share=(g.ex?xs:(1-xs*nx)*g.w/sum)*(HARD[w.t]||1);w.beam=Z.beam*(k>2?.72:1);if(w.sal)w.rl*=SLOW[w.t]||1.7;else if(w.hold){w.hps=1/w.hold;w.vent=HEAT.las[1];w.heat=Math.random()*.4;w.lock=0}else if(HEAT[w.t]&&!(w.t==='can'&&g.cn>=.31))hot(w);else w.rof/=SLOW[w.t]||1.7;
   // as much damage a shot as it takes to put out its share
-  w.dmg=1;w.dmg=share/sustain(w);return w}),D=DPS[cls](H);let t=0;for(const w of L)t+=sustain(w)*(EDGE[w.t]||1);for(const w of L)w.dmg*=D/t;return L}
+  w.dmg=1;w.dmg=share/sustain(w);return w}),D=DPS[cls](H)*(FIT[id]||1);let t=0;for(const w of L)t+=sustain(w)*(EDGE[w.t]?.['SMG'.indexOf(cls)]??1);for(const w of L)w.dmg*=D/t;return L}
 // weight decides everything about movement: scouts and light mechs fly, heavies stay on the ground
 // Top speed while boosting, in m/s: 185 km/h for the smallest scout, 150 km/h for the fastest mech and less with size
 export const TOP={S:185/3.6,M:150/3.6};
@@ -54,6 +54,6 @@ export const TOP={S:185/3.6,M:150/3.6};
 // and is full again FILL seconds later. Bigger machines carry a bigger one for their size: 14% of the hull at 12 m, 22% at 60 m
 export const SHIELD={wait:4,broke:6,fill:6};const shield=(hp,H)=>Math.round(hp*(.14+.08*cl((H-12)/48,0,1))/5)*5;
 export function stats(rig,cls){const H=rig.H,q=slow(H);if(cls==='G')return{hp:CLASS.G.hp,smax:shield(CLASS.G.hp,H),speed:2.54,wt:'GIANT',bulk:1,boost:1,drain:999,jets:null};if(cls==='I')return{hp:CLASS.I.hp,speed:7.5,wt:'',bulk:0,boost:1.5,drain:22,jets:{imp:8,climb:12,hov:3}};if(cls==='A')return{hp:CLASS.A.hp,speed:24,wt:'GUNSHIP',bulk:.4,boost:1,drain:0,jets:null};if(cls==='T')return{hp:CLASS.T.hp,speed:13,wt:'TANK',bulk:.3,boost:1,drain:999,jets:null};
- if(cls==='S'){const hp=Math.round(700*H/12/10)*10;return{hp,smax:shield(hp,H),speed:25*q,wt:'SCOUT',bulk:0,boost:TOP.S*(1-(H-12)*.014)/(25*q),drain:19,jets:{imp:23,climb:30,hov:6}}}
- const wt=H>HEAVY?'HEAVY':H>25.5?'MEDIUM':'LIGHT',b=cl((H-20)/15,0,1),hp=Math.round(1650*(H/20)**1.2/10)*10,sp=(22-b*6.5)*q,bs=(wt==='LIGHT'?2.35:wt==='MEDIUM'?2.2:2.05)*1.087;return{hp,smax:shield(hp,H),speed:sp,wt,bulk:b,boost:Math.min(bs,TOP.M/sp),drain:wt==='LIGHT'?24:wt==='MEDIUM'?34:58,jets:wt==='LIGHT'?{imp:23,climb:27,hov:5}:wt==='MEDIUM'?{imp:21,climb:21,hov:2.5}:null}}
+ if(cls==='S'){const hp=Math.round(910*H/12/10)*10;return{hp,smax:shield(hp,H),speed:25*q,wt:'SCOUT',bulk:0,boost:TOP.S*(1-(H-12)*.014)/(25*q),drain:19,jets:{imp:23,climb:30,hov:6}}}
+ const wt=H>HEAVY?'HEAVY':H>25.5?'MEDIUM':'LIGHT',b=cl((H-20)/15,0,1),hp=Math.round(2145*(H/20)**1.2/10)*10,sp=(22-b*6.5)*q,bs=(wt==='LIGHT'?2.35:wt==='MEDIUM'?2.2:2.05)*1.087;return{hp,smax:shield(hp,H),speed:sp,wt,bulk:b,boost:Math.min(bs,TOP.M/sp),drain:wt==='LIGHT'?24:wt==='MEDIUM'?34:58,jets:wt==='LIGHT'?{imp:23,climb:27,hov:5}:wt==='MEDIUM'?{imp:21,climb:21,hov:2.5}:null}}
 export const radius=(rig,cls)=>cls==='I'?.45*IS:cls==='A'?4.2:cls==='T'?2.2:(cls==='S'?cl(rig.W/rig.k*.36,3/rig.k,rig.H*.3/rig.k):cls==='G'?cl(rig.W/rig.k*.3,5,7.5):cl(rig.W/rig.k*.34,1.9,2.9))*rig.k;

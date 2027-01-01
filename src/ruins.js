@@ -15,9 +15,12 @@ const STY=[
  {n:'glass',pal:{wall:'#7d8589',trim:'#4c5357',int:'#8d8d84'},fac:[['strip',0],['strip',1],['strip',0],['strip',4]],base:'plate',pil:.5,band:.2,bal:0,hp:170,fin:.9},
  // city wall and loose blast barriers
  {n:'wall',pal:{wall:'#85827a',trim:'#6d6b64',int:'#6a6963',a2:'#5b5a56'},fac:[['plate',0],['plate',1],['plate',0],['plate',1]],base:'plate',pil:0,band:0,bal:0,hp:160,but:1},
- {n:'tbar',pal:{wall:'#8f8b80',trim:'#7a766b',int:'#77756d'},fac:[['blank',0],['slab',0],['blank',4],['slab',0]],base:'blank',pil:0,band:0,bal:0,hp:84,low:1,but:0}];
+ {n:'tbar',pal:{wall:'#8f8b80',trim:'#7a766b',int:'#77756d'},fac:[['blank',0],['slab',0],['blank',4],['slab',0]],base:'blank',pil:0,band:0,bal:0,hp:84,low:1,but:0},
+ {n:'walkup',pal:{wall:'#8a5d48',trim:'#8b8476',int:'#86998c'},fac:[['brick',0],['brick',1],['brick',4],['brick',0]],base:'shop',pil:.2,band:.32,bal:.16,hp:210},
+ // shipping containers in three colors, two rooms long each. Mechs push straight through them
+ ...['#7d3f2e','#4f6470','#6f7350'].map((wall,i)=>({n:'cont'+i,pal:{wall,trim:['#542b21','#37474f','#4b4e36'][i],int:'#3b3734'},fac:[['cont',0],['cont',0],['cont',1],['cont',0]],base:'cont',pil:0,band:0,bal:0,hp:90,low:1,box:1}))];
 for(const s of STY)s.hp*=.585;
-export const S_TOWER=7,S_STACK=8,S_GLASS=9,S_WALL=10,S_BAR=11;
+export const S_TOWER=7,S_STACK=8,S_GLASS=9,S_WALL=10,S_BAR=11,S_BRICK=12,S_CONT=13;
 const TILE={};let ATLAS=null,next=0;
 const CON=hex('#8d897e'),DRK=[.1,.1,.1],RUST=hex('#6a4229');
 // weathering on top of the facade painters: cracks, spalled concrete with rebar showing, soot
@@ -38,7 +41,8 @@ export class Buf{constructor(n=4096){this.p=new Float32Array(n*3);this.u=new Flo
 // box helper with per-axis basis: o origin, r right, u up, n out
 const DX=[1,-1,0,0],DZ=[0,0,1,-1];
 export class Building{
- constructor(x,z,nx,ny,nz,style,seed,o={}){this.x0=x;this.z0=z;this.nx=nx;this.ny=ny;this.nz=nz;this.sty=style;this.S=STY[style];this.seed=seed;this.x1=x+nx*CELL;this.z1=z+nz*CELL;const n=nx*ny*nz;this.st=new Uint8Array(n);this.hp=new Float32Array(n);this.soot=new Float32Array(n);this.was=new Uint8Array(n);this.solid=0;
+ // y: height of the ground floor
+ constructor(x,z,nx,ny,nz,style,seed,o={}){this.x0=x;this.z0=z;this.y0=o.y||0;this.nx=nx;this.ny=ny;this.nz=nz;this.sty=style;this.S=STY[style];this.seed=seed;this.x1=x+nx*CELL;this.z1=z+nz*CELL;const n=nx*ny*nz;this.st=new Uint8Array(n);this.hp=new Float32Array(n);this.soot=new Float32Array(n);this.was=new Uint8Array(n);this.solid=0;
   for(let j=0;j<ny;j++)for(let k=0;k<nz;k++)for(let i=0;i<nx;i++)if(!o.mask||o.mask(i,j,k)){const q=this.id(i,j,k);this.st[q]=2;this.was[q]=1;this.hp[q]=this.S.hp*(j<2?1.5:1);this.solid++}
   this.full=this.solid;this.secs=[];this.nsec=Math.ceil(ny/3);this.dirty=new Set(Array.from({length:this.nsec},(_,i)=>i));this.top=ny*CELL;this.lim=[];this.loDirty=true;this.det=this.near=false;this.lo=null}
  id(i,j,k){return(j*this.nz+k)*this.nx+i}
@@ -57,12 +61,15 @@ export class Building{
  unsupported(){const{nx,ny,nz}=this,N=nx*nz,ok=new Uint8Array(this.st.length),out=[];for(let j=0;j<ny;j++){let fr=[];for(let c=j*N;c<(j+1)*N;c++)if(this.st[c]&&(j===0||ok[c-N])){ok[c]=1;fr.push(c)}for(let s=0;s<3&&fr.length;s++){const nw=[];for(const c of fr){const i=c%nx,k=(c-j*N)/nx|0;for(let d=0;d<4;d++){const a=i+DX[d],b=k+DZ[d];if(a<0||b<0||a>=nx||b>=nz)continue;const q=this.id(a,j,b);if(this.st[q]&&!ok[q]){ok[q]=1;nw.push(q)}}}fr=nw}}for(let c=0;c<this.st.length;c++)if(this.st[c]&&!ok[c])out.push(c);
   if(!out.length&&this.lim.length){const L=this.load();for(let j=0;j<ny;j++)if(L[j]>this.lim[j]){for(let c=j*N;c<this.st.length;c++)if(this.st[c])out.push(c);break}}return out}
  mark(c){this.loDirty=true;const j=c/(this.nx*this.nz)|0;for(const q of[j-1,j,j+1])if(q>=0&&q<this.ny)this.dirty.add(q/3|0)}
+ // which color a container has
+ tint(i,j,k){return h3(this.nx>=this.nz?i>>1:i,j*3+1,(this.nx>=this.nz?k:k>>1)+this.seed)*3|0}
  // ---- geometry
- cell(B,i,j,k,on,x,y,z,cheap){if(on(i+1,j,k)&&on(i-1,j,k)&&on(i,j,k+1)&&on(i,j,k-1)&&on(i,j+1,k)&&(j===0||on(i,j-1,k)))return;const c=this.id(i,j,k),s=this.st[c]||1,R=rng(this.seed*31+c*7+s),a=this.sty,S=this.S,so=1-this.soot[c]*.55,sh=(.86+h3(i,j,k+this.seed)*.2)*so*(j===0?.86:1),X=x+i*CELL,Y=y+j*CELL,Z=z+k*CELL;
+ cell(B,i,j,k,on,x,y,z,cheap){if(on(i+1,j,k)&&on(i-1,j,k)&&on(i,j,k+1)&&on(i,j,k-1)&&on(i,j+1,k)&&(j===0||on(i,j-1,k)))return;const c=this.id(i,j,k),s=this.st[c]||1,R=rng(this.seed*31+c*7+s),S=this.S,a=this.sty+(S.box?this.tint(i,j,k):0),so=1-this.soot[c]*.55,sh=(.86+h3(i,j,k+this.seed)*.2)*so*(j===0?.86:1),X=x+i*CELL,Y=y+j*CELL,Z=z+k*CELL;
   for(let d=0;d<4;d++){if(on(i+DX[d],j,k+DZ[d]))continue;const O=d===0?[X+CELL,Y,Z+CELL]:d===1?[X,Y,Z]:d===2?[X,Y,Z+CELL]:[X+CELL,Y,Z],rx=d===2?1:d===3?-1:0,rz=d===0?-1:d===1?1:0,nx=DX[d],nz=DZ[d];const P=(u,v,n=0)=>[O[0]+rx*u*CELL+nx*n,O[1]+v*CELL,O[2]+rz*u*CELL+nz*n];
    const bx=(u0,u1,v0,v1,n0,n1,t,q=sh)=>{const V=(u,v,n)=>P(u,v,n),us=Math.min(1,(u1-u0)),vs=Math.min(1,(v1-v0));B.q(V(u0,v0,n1),V(u1,v0,n1),V(u1,v1,n1),V(u0,v1,n1),t,q,0,0,us,vs);B.q(V(u1,v0,n1),V(u1,v0,n0),V(u1,v1,n0),V(u1,v1,n1),t,q*.85,0,0,.2,vs);B.q(V(u0,v0,n0),V(u0,v0,n1),V(u0,v1,n1),V(u0,v1,n0),t,q*.85,0,0,.2,vs);B.q(V(u0,v1,n1),V(u1,v1,n1),V(u1,v1,n0),V(u0,v1,n0),t,q*1.08,0,0,us,.2);B.q(V(u0,v0,n0),V(u1,v0,n0),V(u1,v0,n1),V(u0,v0,n1),t,q*.6,0,0,us,.2)};
    const rebar=(u,v,n,L,dr)=>{const e=P(u+(R()-.5)*.1,v-dr,n+L),b=P(u,v,n),w=.05;B.q([b[0]-rz*w,b[1],b[2]-rx*w],[e[0]-rz*w,e[1],e[2]-rx*w],[e[0]+rz*w,e[1]+w,e[2]+rx*w],[b[0]+rz*w,b[1]+w*2,b[2]+rx*w],'bar',.9,0,0,.3,1);B.q([b[0],b[1]-w,b[2]],[e[0],e[1]-w,e[2]],[e[0],e[1]+w,e[2]],[b[0],b[1]+w,b[2]],'bar',.8,0,0,.3,1)};
-   if(!this.had(i+DX[d],j,k+DZ[d])){// outside wall
+   if(!this.had(i+DX[d],j,k+DZ[d])){// outside wall. Foundations go a little way into the ground
+    if(j===0&&this.sk)B.q(P(0,-.9,.06),P(1,-.9,.06),P(1,0,.06),P(0,0,.06),'slab',sh*.8);
     const f=(d<2?k:i),t=j===0&&S.base?a+'b'+(s===1?1:0):a+'f'+((h3(f*(S.n==='hab'?1:.51)|0,j>>1,this.seed)*3.4)|0)+(s===1?1:0);
     if(s===2)B.q(P(0,0),P(1,0),P(1,1),P(0,1),t,[sh*.92,sh*.92,sh*1.04,sh*1.04]);
     else{// blown open: thick ragged hole with the room behind it
@@ -83,24 +90,24 @@ export class Building{
     let p=.3+R()*1.2;const n=3;for(let q=0;q<n;q++){const u0=q/n,u1=(q+1)/n,e=Math.max(.15,p+(R()-.5)*1.5),t0=P(u0,.03,p),t1=P(u1,.03,e),b0=P(u0,-.08,p-.12),b1=P(u1,-.08,e-.12);B.q(P(u0,.03),P(u1,.03),t1,t0,'ifloor',.88*so,0,0,.4,.4);B.q(b0,b1,t1,t0,'edge',.8*so,0,0,.6,.16);B.q(P(u0,-.08),P(u1,-.08),b1,b0,'iceil',.55);if(R()<.62)rebar(u0+.16,-.02,(p+e)/2-.1,.4+R()*1.3,R()*.28);p=e}
    }}
   // top
-  if(!on(i,j+1,k)){const y1=Y+CELL,roof=!this.had(i,j+1,k);if(roof){B.q([X,y1,Z+CELL],[X+CELL,y1,Z+CELL],[X+CELL,y1,Z],[X,y1,Z],'roof',.95*so);for(let d=0;d<4;d++)if(!this.had(i+DX[d],j,k+DZ[d])&&s===2){const w=.35,h=.9,x0=d===0?X+CELL-w:X,x1=d===1?X+w:X+CELL,z0=d===2?Z+CELL-w:Z,z1=d===3?Z+w:Z+CELL;slab(B,x0,y1,z0,x1,y1+h,z1,a+'t',sh)}if(!S.low&&!S.but&&R()<.12)slab(B,X+.8,y1,Z+.8,X+2.6,y1+1.5,Z+2.9,'met',.8);if(S.but)slab(B,X-.0,y1,Z-1.0,X+CELL,y1+1.1,Z+CELL+1.0,a+'t',sh*1.05)}
+  if(!on(i,j+1,k)){const y1=Y+CELL,roof=!this.had(i,j+1,k);if(roof){B.q([X,y1,Z+CELL],[X+CELL,y1,Z+CELL],[X+CELL,y1,Z],[X,y1,Z],S.box?a+'f00':'roof',.95*so);for(let d=0;d<4;d++)if(!S.box&&!this.had(i+DX[d],j,k+DZ[d])&&s===2){const w=.35,h=.9,x0=d===0?X+CELL-w:X,x1=d===1?X+w:X+CELL,z0=d===2?Z+CELL-w:Z,z1=d===3?Z+w:Z+CELL;slab(B,x0,y1,z0,x1,y1+h,z1,a+'t',sh)}if(!S.low&&!S.but&&R()<.12)slab(B,X+.8,y1,Z+.8,X+2.6,y1+1.5,Z+2.9,'met',.8);if(S.but)slab(B,X-.0,y1,Z-1.0,X+CELL,y1+1.1,Z+CELL+1.0,a+'t',sh*1.05)}
    else{B.q([X,y1,Z+CELL],[X+CELL,y1,Z+CELL],[X+CELL,y1,Z],[X,y1,Z],'ifloor',.86*so);const n=cheap?0:1+R()*3|0;for(let q=0;q<n;q++)lump(B,X+.7+R()*(CELL-1.4),y1-.1,Z+.7+R()*(CELL-1.4),.5+R()*1.1,.4+R()*1.0,R,R()<.5?'rub':'slab',.8*so);
     for(const[ax,az]of[[.35,.35],[CELL-.35,.35],[.35,CELL-.35],[CELL-.35,CELL-.35]])if(R()<(cheap?.06:.2)){const h=.8+R()*2.6,w=.32;slab(B,X+ax-w,y1,Z+az-w,X+ax+w,y1+h,Z+az+w,'slab',.85*so);for(let q=0;q<3;q++){const g=[X+ax+(R()-.5)*.5,y1+h,Z+az+(R()-.5)*.5],e=[g[0]+(R()-.5)*.8,g[1]+.5+R()*1.1,g[2]+(R()-.5)*.8];B.q([g[0]-.04,g[1],g[2]],[g[0]+.04,g[1],g[2]],[e[0]+.04,e[1],e[2]],[e[0]-.04,e[1],e[2]],'bar',.9,0,0,.2,1)}}}}
   if(j>0&&!on(i,j-1,k)){B.q([X,Y,Z],[X+CELL,Y,Z],[X+CELL,Y,Z+CELL],[X,Y,Z+CELL],'iceil',.6*so)}}
- section(q,B){const on=(i,j,k)=>this.on(i,j,k);for(let j=q*3;j<Math.min(this.ny,q*3+3);j++)for(let k=0;k<this.nz;k++)for(let i=0;i<this.nx;i++)if(this.st[this.id(i,j,k)])this.cell(B,i,j,k,on,this.x0,0,this.z0);return B.geo()}
+ section(q,B){const on=(i,j,k)=>this.on(i,j,k);this.sk=q===0;for(let j=q*3;j<Math.min(this.ny,q*3+3);j++)for(let k=0;k<this.nz;k++)for(let i=0;i<this.nx;i++)if(this.st[this.id(i,j,k)])this.cell(B,i,j,k,on,this.x0,this.y0,this.z0);this.sk=false;return B.geo()}
  // rebuild a limited number of changed sections per frame
  refresh(scene,B,max){let n=0;for(const q of this.dirty){if(n>=max)break;this.dirty.delete(q);n++;const g=this.section(q,B);let m=this.secs[q];if(!m){m=this.secs[q]=new THREE.Mesh(g,atlas().mat);m.castShadow=m.receiveShadow=true;scene.add(m)}else{m.geometry.dispose();m.geometry=g}m.visible=this.det&&g.attributes.position.count>0}return n}
  // plain version for buildings far away: one flat face per open side
- coarse(scene,B){const{nx,ny,nz}=this,N=nx*nz,a=this.sty,S=this.S;for(let c=0;c<this.st.length;c++){const s=this.st[c];if(!s)continue;const j=c/N|0,k=(c-j*N)/nx|0,i=c%nx,so=1-this.soot[c]*.55,sh=(.86+h3(i,j,k+this.seed)*.2)*so,X=this.x0+i*CELL,Y=j*CELL,Z=this.z0+k*CELL;
-   for(let d=0;d<4;d++){if(this.on(i+DX[d],j,k+DZ[d]))continue;const O=d===0?[X+CELL,Z+CELL]:d===1?[X,Z]:d===2?[X,Z+CELL]:[X+CELL,Z],rx=d===2?1:d===3?-1:0,rz=d===0?-1:d===1?1:0,P=(u,v,n=0)=>[O[0]+rx*u*CELL+DX[d]*n,Y+v*CELL,O[1]+rz*u*CELL+DZ[d]*n];if(this.had(i+DX[d],j,k+DZ[d])){B.q(P(0,0),P(1,0),P(1,1),P(0,1),a+'w0',.5*so);continue}const f=d<2?k:i,t=j===0&&S.base?a+'b'+(s===1?1:0):a+'f'+((h3(f*(S.n==='hab'?1:.51)|0,j>>1,this.seed)*3.4)|0)+(s===1?1:0);B.q(P(0,0),P(1,0),P(1,1),P(0,1),t,s===1?sh*.7:sh);
+ coarse(scene,B){const{nx,ny,nz}=this,N=nx*nz,S=this.S;for(let c=0;c<this.st.length;c++){const s=this.st[c];if(!s)continue;const j=c/N|0,k=(c-j*N)/nx|0,i=c%nx,a=this.sty+(S.box?this.tint(i,j,k):0),so=1-this.soot[c]*.55,sh=(.86+h3(i,j,k+this.seed)*.2)*so,X=this.x0+i*CELL,Y=this.y0+j*CELL,Z=this.z0+k*CELL;
+   for(let d=0;d<4;d++){if(this.on(i+DX[d],j,k+DZ[d]))continue;const O=d===0?[X+CELL,Z+CELL]:d===1?[X,Z]:d===2?[X,Z+CELL]:[X+CELL,Z],rx=d===2?1:d===3?-1:0,rz=d===0?-1:d===1?1:0,P=(u,v,n=0)=>[O[0]+rx*u*CELL+DX[d]*n,Y+v*CELL,O[1]+rz*u*CELL+DZ[d]*n];if(this.had(i+DX[d],j,k+DZ[d])){B.q(P(0,0),P(1,0),P(1,1),P(0,1),a+'w0',.5*so);continue}const f=d<2?k:i,t=j===0&&S.base?a+'b'+(s===1?1:0):a+'f'+((h3(f*(S.n==='hab'?1:.51)|0,j>>1,this.seed)*3.4)|0)+(s===1?1:0);B.q(P(0,0),P(1,0),P(1,1),P(0,1),t,s===1?sh*.7:sh);if(j===0)B.q(P(0,-.9),P(1,-.9),P(1,0),P(0,0),'slab',sh*.8);
     if(S.pod&&j>1&&(j+f*2+d)%3===0&&h3(i*5+d,j,k*3+this.seed)>.3){const q=2.2;B.q(P(.02,.06,q),P(.98,.06,q),P(.98,.94,q),P(.02,.94,q),a+'p0',sh);B.q(P(.98,.06,q),P(.98,.06),P(.98,.94),P(.98,.94,q),a+'t',sh*.8);B.q(P(.02,.06),P(.02,.06,q),P(.02,.94,q),P(.02,.94),a+'t',sh*.8)}
     if(S.but){const q0=2.7*(1-j/ny)+.7,q1=2.7*(1-(j+1)/ny)+.7;B.q(P(.2,0,q0),P(.62,0,q0),P(.62,1,q1),P(.2,1,q1),a+'t',sh*1.08);B.q(P(.62,0,q0),P(.62,0),P(.62,1),P(.62,1,q1),a+'t',sh*.8);B.q(P(.2,0),P(.2,0,q0),P(.2,1,q1),P(.2,1),a+'t',sh*.8)}}
-   if(!this.on(i,j+1,k))B.q([X,Y+CELL,Z+CELL],[X+CELL,Y+CELL,Z+CELL],[X+CELL,Y+CELL,Z],[X,Y+CELL,Z],this.had(i,j+1,k)?'ifloor':'roof',.86*so)}
+   if(!this.on(i,j+1,k))B.q([X,Y+CELL,Z+CELL],[X+CELL,Y+CELL,Z+CELL],[X+CELL,Y+CELL,Z],[X,Y+CELL,Z],this.had(i,j+1,k)?'ifloor':S.box?a+'f00':'roof',.86*so)}
   const g=B.geo();if(this.lo){this.lo.geometry.dispose();this.lo.geometry=g}else{this.lo=new THREE.Mesh(g,atlas().mat);this.lo.receiveShadow=true;scene.add(this.lo)}this.loDirty=false;this.lo.visible=!this.det}
  show(det){this.det=det;for(const m of this.secs)if(m)m.visible=det&&m.geometry.attributes.position.count>0;if(this.lo)this.lo.visible=!det}
  forget(scene){for(const m of this.secs)if(m){scene.remove(m);m.geometry.dispose()}this.secs=[];for(let i=0;i<this.nsec;i++)this.dirty.add(i)}
  // loose geometry for a group of rooms, centered on its middle
- chunk(list,B,cheap){const N=this.nx*this.nz,set=new Set(list),on=(i,j,k)=>i>=0&&j>=0&&k>=0&&i<this.nx&&j<this.ny&&k<this.nz&&set.has(this.id(i,j,k));let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;for(const c of list){const j=c/N|0,k=(c-j*N)/this.nx|0,i=c%this.nx;x0=Math.min(x0,i);x1=Math.max(x1,i+1);y0=Math.min(y0,j);y1=Math.max(y1,j+1);z0=Math.min(z0,k);z1=Math.max(z1,k+1)}const cx=(x0+x1)*CELL/2,cy=(y0+y1)*CELL/2,cz=(z0+z1)*CELL/2;for(const c of list){const j=c/N|0,k=(c-j*N)/this.nx|0;this.cell(B,c%this.nx,j,k,on,-cx,-cy,-cz,cheap)}return{g:B.geo(),x:this.x0+cx,y:cy,z:this.z0+cz,h:(y1-y0)*CELL,w:(x1-x0)*CELL,d:(z1-z0)*CELL}}
+ chunk(list,B,cheap){const N=this.nx*this.nz,set=new Set(list),on=(i,j,k)=>i>=0&&j>=0&&k>=0&&i<this.nx&&j<this.ny&&k<this.nz&&set.has(this.id(i,j,k));let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;for(const c of list){const j=c/N|0,k=(c-j*N)/this.nx|0,i=c%this.nx;x0=Math.min(x0,i);x1=Math.max(x1,i+1);y0=Math.min(y0,j);y1=Math.max(y1,j+1);z0=Math.min(z0,k);z1=Math.max(z1,k+1)}const cx=(x0+x1)*CELL/2,cy=(y0+y1)*CELL/2,cz=(z0+z1)*CELL/2;for(const c of list){const j=c/N|0,k=(c-j*N)/this.nx|0;this.cell(B,c%this.nx,j,k,on,-cx,-cy,-cz,cheap)}return{g:B.geo(),x:this.x0+cx,y:this.y0+cy,z:this.z0+cz,h:(y1-y0)*CELL,w:(x1-x0)*CELL,d:(z1-z0)*CELL}}
  // connected groups of rooms, each cut into brick-like lumps for the collapse
  groups(L){const{nx,ny,nz}=this,N=nx*nz,left=new Set(L),out=[];while(left.size){const s=left.values().next().value,g=[s];left.delete(s);for(let q=0;q<g.length;q++){const c=g[q],j=c/N|0,k=(c-j*N)/nx|0,i=c%nx;for(const[a,b,e]of[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]){const I=i+a,J=j+b,K=k+e;if(I<0||J<0||K<0||I>=nx||J>=ny||K>=nz)continue;const d=this.id(I,J,K);if(left.delete(d))g.push(d)}}out.push(g)}
   return out.map(g=>{const n=g.length,sx=n>900?4:n>240?3:2,sy=n>1200?4:n>420?3:2,M=new Map(),o=this.seed%3;for(const c of g){const j=c/N|0,k=(c-j*N)/nx|0,i=c%nx,q=(j+o)/sy|0,key=q*4096+((i+(q&1)*(sx>>1))/sx|0)*64+((k+(q>>1&1)*(sx>>1))/sx|0);(M.get(key)||(M.set(key,[]),M.get(key))).push(c)}return{cells:g,lumps:[...M.values()]}})}

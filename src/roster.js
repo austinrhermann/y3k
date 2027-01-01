@@ -20,3 +20,10 @@ export const HEIGHT={
  keep:59,glacier:60,mainframe:62,colossus:60,reservoir:61,tank:9};
 // these are too heavy to jump
 export const HEAVY=29;
+// What came out of test battles between all five armies: some machines land more of their fire than others of their size, because
+// of where their guns sit and which ones they have to take turns with. This evens it out by making every shot count more or less
+export const FIT={
+ gunner:0.94, caliber:0.96, buckler:1.13, windfall:0.92, snowblind:1.45, thorn:1.07, drift:1.14, ping:0.87, vector:0.95, parry:0.89, ratchet:1.1, brute:1.42,
+ tick:0.94, skiff:0.91, ballast:1.05, runoff:0.93, cask:0.88, sentry:0.91, howitzer:0.78, teamster:0.89, trapper:1.31, hoarfrost:1.08, thicket:1.05, treeline:0.92,
+ parity:1.21, halberd:1.23, redoubt:1.27, mandate:0.78, pall:0.91, mandrel:1.27, torque:1.45, headstock:0.82, prism:1.24, hollow:1.12, casemate:0.83, deluge:0.87,
+ torrent:0.89, glacier:0.87, colossus:1.28, reservoir:0.96};
