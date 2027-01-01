@@ -77,7 +77,7 @@ for(const k of['tint','take','pieces','parts'])Flyer.prototype[k]=Rig.prototype[
 
 // Tank: tracks and hull follow the direction of travel and lie on the slope, the turret follows the aim
 export class Tracked extends Flyer{
- constructor(proto,scale){super(proto,scale);this.weapons=this.u.weapons;this.biped=true;this.tank=true;this.H=3.5;this.W=4.2;this.px=this.pr=this.pv=this.kick=0;this.barrel=new THREE.Vector3()}
+ constructor(proto,scale){super(proto,scale);this.weapons=this.u.weapons;this.biped=true;this.tank=true;this.H=proto.userData.tall*scale;this.W=3.2*scale;this.px=this.pr=this.pv=this.kick=0;this.barrel=new THREE.Vector3()}
  update(dt,o){const n=this.node.turret;this.pv+=((clamp(-o.af*.012,-.07,.07)-this.px)*60-this.pv*8)*dt;this.px=clamp(this.px+this.pv*dt,-.14,.14);if(n){n.rotation.y=o.yaw;this.kick*=Math.exp(-dt*7);const p=this.u.piv.turret;n.position.set(p.x-Math.sin(o.yaw)*this.kick*.35,p.y,p.z-Math.cos(o.yaw)*this.kick*.35)}this.kn=o.kneel?1:0;this.tick=true;return 0}
  lie(p,r,dt){const k=Math.min(1,dt*6);this.sp=(this.sp||0)+(p-(this.sp||0))*k;this.sr=(this.sr||0)+(r-(this.sr||0))*k;this.root.rotation.x=this.sp+this.px;this.root.rotation.z=this.sr}
  recoil(k){this.kick=1;this.pv-=k*1.2}

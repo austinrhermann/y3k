@@ -1,6 +1,6 @@
 // Puts every unit in its army's paint. A model keeps the shape and panel layout it was drawn with (its texture seed)
 // and takes colors, hull code and spare weapons from here
-import './hardpoints.js';import {PAL,SC,as} from './kit.js';import {P5} from './f4kit.js';import * as F2 from './f2.js';import * as F3 from './f3.js';import * as F4 from './f4.js';import {soldier,heron,vesper,ox} from './units.js';import {ARMIES,MECHS,SCOUTS,EXTRA} from '../roster.js';
+import './hardpoints.js';import {PAL,SC,as} from './kit.js';import {P5} from './f4kit.js';import * as F2 from './f2.js';import * as F3 from './f3.js';import * as F4 from './f4.js';import {soldier,heron,vesper,ox} from './units.js';import {ARMIES,MECHS,SCOUTS,EXTRA,HEIGHT,HEAVY} from '../roster.js';
 export const PAINT={
  sand:{...PAL.isotope,a:'#a08d68',a2:'#6f6246',a3:'#b5a47c',b:'#857a5c',c:'#a2532f',e:'#ffbf55',k:'#4f7278',u:'#8b7c5a',u2:'#6b6047'},
  forest:P5.cold,slate:PAL.coil,
@@ -27,7 +27,7 @@ const M={
 const MINI=['garrison','drift','monitor','brute','runoff'],SMALL=['caliber','tandem','snowblind','windfall','vector','partisan','spindle','ratchet','ballast','gunner','buckler','thorn','parry','rivet','shroud','facet',...MINI];export const shrunk=new Set(SMALL);
 const TROOPS={sand:{helm:'visor',arm:1,pack:'big'},forest:{helm:'hood',mask:'full',lens:'k',cloak:1,pack:'small'},slate:{helm:'visor',vest:'lb',pack:'small'},rust:{helm:'steel',hband:'a2',mask:'full',lens:'k',arm:1,vest:'wb',pack:'rockets'},grey:{helm:'visor',arm:1,vest:'lb',pack:'tank'}};
 export const LIB={heron,vesper},clsOf={heron:'A',vesper:'A'};
-for(const a in ARMIES){const code=ARMIES[a][0],add=(k,cls,no)=>{const[fn,seed,gear,pt,drop]=M[k],name=`${code}-${no} ${k.toUpperCase()}`,f=as(fn,name,{...PAINT[a],...pt},{mil:1,cls,seed,gear,drop,mini:MINI.includes(k)});clsOf[k]=cls;LIB[k]=shrunk.has(k)?()=>{SC.v=name;try{return f()}finally{SC.v=null}}:f};
+for(const a in ARMIES){const code=ARMIES[a][0],add=(k,cls,no)=>{const[fn,seed,gear,pt,drop]=M[k],name=`${code}-${no} ${k.toUpperCase()}`,f=as(fn,name,{...PAINT[a],...pt},{mil:1,cls,seed,gear,drop,mini:MINI.includes(k),heavy:cls==='M'&&HEIGHT[k]>HEAVY});clsOf[k]=cls;LIB[k]=shrunk.has(k)?()=>{SC.v=name;try{return f()}finally{SC.v=null}}:f};
  SCOUTS[a].forEach((k,i)=>add(k,'S','S'+(i+1)));MECHS[a].forEach((q,i)=>add(q.split('|')[0],'M','0'+(i+1)));add(EXTRA[a][0],'G','X');
  LIB['tk_'+a]=as(ox,code+'-T TANK',PAINT[a],{cls:'T',seed:'FW-T TANK'});clsOf['tk_'+a]='T';
  LIB['inf_'+a]=()=>soldier(code+' TROOPER',PAINT[a],{gun:'fpv',boot:'tall',num:code,...TROOPS[a]});clsOf['inf_'+a]='I'}

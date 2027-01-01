@@ -16,7 +16,7 @@ const STY=[
  // city wall and loose blast barriers
  {n:'wall',pal:{wall:'#85827a',trim:'#6d6b64',int:'#6a6963',a2:'#5b5a56'},fac:[['plate',0],['plate',1],['plate',0],['plate',1]],base:'plate',pil:0,band:0,bal:0,hp:160,but:1},
  {n:'tbar',pal:{wall:'#8f8b80',trim:'#7a766b',int:'#77756d'},fac:[['blank',0],['slab',0],['blank',4],['slab',0]],base:'blank',pil:0,band:0,bal:0,hp:84,low:1,but:0}];
-for(const s of STY)s.hp*=.45;
+for(const s of STY)s.hp*=.585;
 export const S_TOWER=7,S_STACK=8,S_GLASS=9,S_WALL=10,S_BAR=11;
 const TILE={};let ATLAS=null,next=0;
 const CON=hex('#8d897e'),DRK=[.1,.1,.1],RUST=hex('#6a4229');

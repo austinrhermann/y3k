@@ -28,22 +28,24 @@ const FLY=620;export class Arena{
  layout(open){const R=this.R,c=CELL,add=(x,z,a,b,q,s,o,r)=>{const B=new Building(x,z,a,b,q,s,1+(R()*9e4|0),o);B.ruin(r??(.32+R()*.62),R);if(B.solid>3)this.B.push(B);return B},i_=(a,b)=>a+(R()*(b-a+1)|0),st=()=>[0,0,1,2,2,3,4][R()*7|0];
   // something bolted to the roof, as long as the room under it survived
   const top=(B,k,i,q,s=1)=>{if(!B.solid)return;for(let j=B.ny-1;j>=0;j--)if(B.on(i,j,q)){if(j<2)return;const g=prop(k).clone();g.position.set(B.x0+(i+.5)*c,(j+1)*c,B.z0+(q+.5)*c);g.rotation.y=R()*6.28;g.scale.setScalar(s);this.s.add(g);g.updateMatrixWorld(true);(B.att=B.att||[]).push({mast:k==='mast',g,c:B.id(i,j,q)});return}};
-  // skyscrapers, 130 to 220 m, on their own or with one low building across the block
-  const sky=(x,z,big)=>{const w=big?8:i_(6,7),s=[S_TOWER,S_TOWER,S_STACK,S_STACK,S_GLASS][R()*5|0],h=i_(big?36:27,big?47:38),cap=h-3,set=.45+R()*.3,lx=R()<.5,lz=R()<.5,E=31,a=big?x-w*c/2:lx?x-E:x+E-w*c,b=big?z-w*c/2:lz?z-E:z+E-w*c,d=R()*4|0;
+  // floors: low 14-34 m, middle 38-65 m, upper middle 67-96 m, tall 100-135 m, then two sizes of skyscraper up to 225 m
+  const TIER=[[3,7],[8,13],[14,20],[21,28],[30,38],[40,47]],fl=t=>i_(...TIER[t]),mix=(...q)=>{for(let i=q.length-1;i>0;i--){const j=R()*(i+1)|0;[q[i],q[j]]=[q[j],q[i]]}return q};
+  // a tower of one of those sizes, on its own or with a lower building across the block
+  const sky=(x,z,t)=>{const big=t===5,w=big?8:t>2?i_(6,7):i_(5,6),s=[S_TOWER,S_TOWER,S_STACK,S_STACK,S_GLASS][R()*5|0],h=fl(t),cap=h-3,set=.45+R()*.3,lx=R()<.5,lz=R()<.5,E=31,a=big?x-w*c/2:lx?x-E:x+E-w*c,b=big?z-w*c/2:lz?z-E:z+E-w*c,d=R()*4|0;
    const B=add(a,b,w,h,w,s,{mask:s===S_TOWER?(i,j,k)=>j<cap||i>0&&i<w-2&&k>1&&k<w-1:s===S_GLASS?(i,j,k)=>j<h*set||i>0&&i<w-1&&k>0&&k<w-1&&(j<h*.86||i>1&&i<w-2):(i,j,k)=>j<h*set||(d<2?(d?k>0:k<w-1):d>2?i>0:i<w-1)},.1+R()*R()*.5),m=w>>1;top(B,R()<.6?'mast':'tank',m,m,1.2);if(R()<.6)top(B,'mast',1,1,1.1);if(R()<.4)top(B,'tank',w-2,1);
-   if(!big&&R()<.6)add(lx?x+E-3*c:x-E,lz?z+E-3*c:z-E,3,i_(4,10),3,st())};
+   if(!big&&R()<.75){const n=t<4?4:3;add(lx?x+E-n*c:x-E,lz?z+E-n*c:z-E,n,fl(t>3?1+(R()*2|0):R()*2|0),n,st())}};
   const shell=(k,x,z,ry,o={},s=1,rx=0,y=0)=>{const M=new THREE.Matrix4().makeRotationY(ry).setPosition(x,y,z);if(rx)M.multiply(new THREE.Matrix4().makeRotationX(rx));M.scale(new THREE.Vector3(s,s,s));this.pend.push([k,M,o])};this.pend=[];
-  const pat={a:(x,z)=>{add(x-5*c,z-32,10,i_(9,16),4,st(),{});add(x-31,z+32-4*c,4,i_(6,13),4,st());if(R()<.7)add(x+31-4*c,z+32-4*c,4,i_(6,13),4,st())},
-   b:(x,z)=>{add(x-32,z-5*c,4,i_(9,16),10,st());add(x+32-4*c,z-31,4,i_(7,14),4,st());if(R()<.7)add(x+32-4*c,z+31-4*c,4,i_(6,13),4,st())},
-   c:(x,z)=>{for(const a of[-32,32-4*c])for(const b of[-32,32-4*c])if(R()<.75)add(x+a,z+b,4,i_(6,17),4,st())},
-   d:(x,z)=>add(x-5*c,z-5*c,10,i_(5,9),10,st(),{mask:(i,j,k)=>i<3||i>6||k<3||k>6}),
+  const pat={a:(x,z)=>{const h=mix(0,1,2);add(x-5*c,z-32,10,fl(1+(R()*2|0)),4,st(),{});add(x-31,z+32-4*c,4,fl(h[0]),4,st());if(R()<.75)add(x+31-4*c,z+32-4*c,4,fl(h[1]),4,st())},
+   b:(x,z)=>{const h=mix(0,1,2);add(x-32,z-5*c,4,fl(1+(R()*2|0)),10,st());add(x+32-4*c,z-31,4,fl(h[0]),4,st());if(R()<.75)add(x+32-4*c,z+31-4*c,4,fl(h[1]),4,st())},
+   c:(x,z)=>{const h=mix(0,1,1,2);let n=0;for(const a of[-32,32-4*c])for(const b of[-32,32-4*c]){const t=h[n++];if(R()<.8)add(x+a,z+b,4,fl(t),4,st())}},
+   d:(x,z)=>add(x-5*c,z-5*c,10,i_(6,15),10,st(),{mask:(i,j,k)=>i<3||i>6||k<3||k>6}),
    e:(x,z)=>{add(x-4.5*c,z-31,9,3,7,6,{mask:(i,j,k)=>j<2||k<5});add(x-12,z+22,2,i_(5,8),2,1)},
-   f:(x,z)=>{add(x-4.5*c,z-3.5*c,9,5,7,5,{},.35+R()*.4)},
-   s:(x,z)=>sky(x,z,false),S:(x,z)=>sky(x,z,true),
-   p:(x,z)=>{const q=(R()*4|0)*Math.PI/2;shell('plant',x-Math.cos(q)*10,z+Math.sin(q)*10,q,{size:7,hp:1.4,cols:[[0,0],[22,-8],[25,8]]},1.3)},
+   f:(x,z)=>{add(x-4.5*c,z-3.5*c,9,i_(4,8),7,5,{},.35+R()*.4)},
+   m:(x,z)=>sky(x,z,2),t:(x,z)=>sky(x,z,3),s:(x,z)=>sky(x,z,4),S:(x,z)=>sky(x,z,5),
+   p:(x,z)=>{const q=(R()*4|0)*Math.PI/2;shell('plant',x-Math.cos(q)*10,z+Math.sin(q)*10,q,{size:7,hp:1.8,cols:[[0,0],[22,-8],[25,8]]},1.3)},
    l:(x,z)=>this.lot(x,z)};
   // shuffled deck of blocks. The outer row in the middle stays open on both sides: that is where the teams form up
-  let bag=[];const deal=()=>{if(!bag.length){bag=[...'SSSssssssabbccdefaacsssp'];for(let i=bag.length-1;i>0;i--){const j=R()*(i+1)|0;[bag[i],bag[j]]=[bag[j],bag[i]]}}return bag.pop()};
+  let bag=[];const deal=()=>{if(!bag.length){bag=[...'SSsstttmmmmmaaabbccccdef'.slice(0,23),'p'];for(let i=bag.length-1;i>0;i--){const j=R()*(i+1)|0;[bag[i],bag[j]]=[bag[j],bag[i]]}}return bag.pop()};
   for(let i=-3;i<4;i++)for(let j=-3;j<4;j++){const x=i*PITCH,z=j*PITCH,base=Math.abs(j)===3&&Math.abs(i)<2;if(base||open&&!i){if(!open||Math.abs(j)<3)this.lot(x,z,base?6:10);continue}if(R()<.06){this.lot(x,z);continue}pat[deal()](x,z)}
   // long city walls down the middle of the roads, several blocks at a stretch
   const H=PITCH/2,rows=[-5,-3,-1,1,3,5],used={};
