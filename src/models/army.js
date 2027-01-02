@@ -15,16 +15,16 @@ const M={
  flurry:[F4.cc_flurry,'CC-S FLURRY',RKT],snowblind:[F4.cc_snowblind,'CC-S SNOWBLIND',RKT],windfall:[F4.cc_deadfall,'CC-S WINDFALL',RKT],
  halberd:[F2.co_halberd,'CO-2 HALBERD',MIS],breaker:[F2.co_breaker,'CO-3 BREAKER',MIS],mandate:[F3.co_mandate,'CO-7 MANDATE',MIS],redoubt:[F3.co_redoubt,'CO-8 REDOUBT',MIS,{b:'#d3d3cc'}],parity:[F4.nr_parity,'NR-4 PARITY',MIS],mainframe:[F4.nr_mainframe,'NR-X MAINFRAME',MIS,{k:'#352c2b'}],
  vector:[F2.co_vector,'CO-S VECTOR',MIS],partisan:[F2.co_halberd,'CO-S PARTISAN',MIS],ping:[F4.nr_ping,'NR-S PING',MIS,{k:'#352c2b'}],
- arbor:[F4.fw_arbor,'FW-1 ARBOR',FW],mandrel:[F4.fw_mandrel,'FW-2 MANDREL',FW],torque:[F4.fw_torque,'FW-3 TORQUE',FW],headstock:[F4.fw_headstock,'FW-9 HEADSTOCK',FW],pall:[F4.am_pall,'AM-8 PALL',FL],colossus:[F2.fu_colossus,'FU-X COLOSSUS',GL],
+ arbor:[F4.fw_arbor,'FW-1 ARBOR',FW],mandrel:[F4.fw_mandrel,'FW-2 MANDREL',FW],torque:[F4.fw_torque,'FW-3 TORQUE',FW],headstock:[F4.fw_headstock,'FW-9 HEADSTOCK',FW],pall:[F4.am_pall,'AM-8 PALL',FL],buttress:[N5.buttress,'FW-X BUTTRESS',FW],
  spindle:[F4.fw_spindle,'FW-S SPINDLE',FW],ratchet:[F4.fw_ratchet,'FW-S RATCHET',MIS],
  torrent:[F4.hy_torrent,'HY-1 TORRENT',CLU],deluge:[F4.hy_deluge,'HY-5 DELUGE',CLU],casemate:[F3.is_casemate,'IS-8 CASEMATE',INC],prism:[F2.dl_prism,'DL-4 PRISM',MIS],hollow:[F4.am_hollow,'AM-1 HOLLOW',FL],reservoir:[F4.hy_reservoir,'HY-X RESERVOIR',CLU],
  // small versions of full mechs, each short a weapon or two
  gunner:[F2.tb_howitzer,'S GUNNER',GL,{},['siege_R']],buckler:[F3.tb_bulwark,'S BUCKLER',GL],thorn:[F4.cc_treeline,'S THORN',RKT],parry:[F4.nr_parity,'S PARRY',MIS,{},['arm_LL','fore_LL','arm_LR','fore_LR']],rivet:[F4.fw_torque,'S RIVET',FW],shroud:[F4.am_pall,'S SHROUD',FL],facet:[F2.dl_prism,'S FACET',MIS],
  // small versions of the giants
- garrison:[F2.tb_keep,'S GARRISON',GL],drift:[F4.cc_glacier,'S DRIFT',RKT,{},['gun']],monitor:[F4.nr_mainframe,'S MONITOR',MIS,{k:'#352c2b'}],brute:[F2.fu_colossus,'S BRUTE',GL,{},['siege_L','siege_R']],runoff:[F4.hy_reservoir,'S RUNOFF',CLU,{},['drum_R']],
+ garrison:[F2.tb_keep,'S GARRISON',GL],drift:[F4.cc_glacier,'S DRIFT',RKT,{},['gun']],monitor:[F4.nr_mainframe,'S MONITOR',MIS,{k:'#352c2b'}],strut:[N5.buttress,'S STRUT',FW,{},['siege_L','siege_R']],runoff:[F4.hy_reservoir,'S RUNOFF',CLU,{},['drum_R']],
  skiff:[F4.hy_skiff,'HY-S SKIFF',CLU],ballast:[F4.hy_ballast,'HY-S BALLAST',CLU],tick:[F2.dl_tick,'DL-S TICK',MIS]};
 // built at scout size. Every other scout is a full mech brought down to it
-const MINI=['garrison','drift','monitor','brute','runoff'],SMALL=['caliber','tandem','snowblind','windfall','vector','partisan','spindle','ratchet','ballast','gunner','buckler','thorn','parry','rivet','shroud','facet',...MINI];export const shrunk=new Set(SMALL);
+const MINI=['garrison','drift','monitor','strut','runoff'],SMALL=['caliber','tandem','snowblind','windfall','vector','partisan','spindle','ratchet','ballast','gunner','buckler','thorn','parry','rivet','shroud','facet',...MINI];export const shrunk=new Set(SMALL);
 // what fills an empty slot on the second wave
 const GUNS={sand:GL,forest:RKT,slate:MIS,rust:FW,grey:CLU};
 const TROOPS={sand:{helm:'visor',arm:1,pack:'big'},forest:{helm:'hood',mask:'full',lens:'k',cloak:1,pack:'small'},slate:{helm:'visor',vest:'lb',pack:'small'},rust:{helm:'steel',hband:'a2',mask:'full',lens:'k',arm:1,vest:'wb',pack:'rockets'},grey:{helm:'visor',arm:1,vest:'lb',pack:'tank'}};

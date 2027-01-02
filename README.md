@@ -28,7 +28,7 @@ On an iPhone, open the site in Safari and use Share > Add to Home Screen to play
 | `src/bots.js` | How bots think: lances, flanking, raids, cover, rooftops, firing |
 | `src/units.js` | Speeds, health and weapon numbers, soldier roles |
 | `src/roster.js` | Armies, which machines they have, how tall they are, balance |
-| `src/level.js` | Plans each battlefield: hills, downtowns, roads, sites |
+| `src/level.js` | Plans each battlefield: hills, the city and its quarters, roads |
 | `src/arena.js`, `src/ruins.js`, `src/collapse.js` | Builds that city, and how it breaks |
 | `src/fx.js`, `src/fx/` | Explosions, sparks, smoke and sound |
 | `src/models/` | Every mech, tank, soldier and prop, built in code. `n5.js` has the newest thirty machines, `base.js` the bases, soldier weapons and the gun cabin |

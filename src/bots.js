@@ -1,7 +1,7 @@
 // The minds of the two sides. Each side splits its mechs into lances that march, attack and fall back together. Inside a lance every
 // unit picks its own ground: it keeps moving sideways, takes roofs and hilltops, ducks behind buildings when its shield is down,
 // and shoots through a wall when it knows who is behind it. Guns are fired one after the other, never all at once
-import {HALF} from './level.js';import {wrap} from './rig.js';import {sustain} from './units.js';import {Vector3} from 'three';
+import {HALF} from './level.js';import {wrap} from './rig.js';import {sustain} from './units.js';import {inBase} from './war.js';import {Vector3} from 'three';
 const rnd=Math.random,cl=(v,a,b)=>v<a?a:v>b?b:v,hyp=Math.hypot,pick=a=>a[rnd()*a.length|0];
 // How much further away a target counts for each kind of unit. Its own size and up comes first, giants go for giants
 const PRIO={G:{G:-300,M:0,S:50,T:80,A:70,I:200},M:{G:0,M:0,S:70,T:75,A:75,I:150},S:{G:10,M:0,S:0,T:25,A:50,I:100},T:{G:10,M:0,S:0,T:-10,A:200,I:60},I:{G:25,M:20,S:14,T:0,A:10,I:0}};
@@ -28,14 +28,14 @@ export class Bots{
   const E=this.sides[1-S.t].groups.filter(g=>g.m.length).map(g=>({x:g.x,z:g.z,p:g.p,g}));if(!E.length){for(const u of foes)if(!E.some(q=>hyp(q.x-u.x,q.z-u.z)<70))E.push({x:u.x,z:u.z,p:armed(u)?pow(u):20})}S.E=E;if(!E.length)return;
   // their lines are thin: everyone goes for the giant
   const Q=G.war?.S,push=Q&&(Q[1-S.t].res<=Q[1-S.t].full*.2&&Q[S.t].res>=Q[1-S.t].res||sum(foes.filter(u=>u.cls!=='G'))<sum(mine.filter(u=>u.cls!=='G'))*.55);
-  const W=G.war,base=[0,(S.t?-1:1)*(HALF-(W?165:120))];
+  const W=G.war,base=[0,(S.t?-1:1)*(HALF-(W?140:120))];
   // one lance at a time has orders to break through to the giant
   let raid=null;if(W){const ok=g=>g.kind==='lance'&&g.m.length>1&&!g.boss&&g.mode!=='back'&&!(g.wait>T);raid=S.groups.includes(S.raid)&&ok(S.raid)?S.raid:null;if(!raid&&S.raid){S.raid=null;S.rw=T+35}if(!raid&&T>(S.rw??(S.rw=T+40)))raid=S.groups.filter(g=>ok(g)&&g.m.length>2).sort((a,b)=>b.p-a.p)[0]||null;if(raid!==S.raid)for(const g of S.groups)g.via=null;S.raid=raid}
   const own=W?.S[S.t].giant,help=own&&T-(own.ht??-99)<5;
   for(const g of S.groups){if(!g.m.length)continue;const me=g.m.includes(pilot)?pilot:null;let e=0,f=0,sh=0,hp=0,spd=99;for(const u of g.m){e=Math.max(e,u.press||0);sh+=u.smax?u.sh/u.smax:1;hp+=u.hp/u.max;if(u!==pilot)spd=Math.min(spd,u.speed)}sh/=g.m.length;hp/=g.m.length;g.spd=spd>50?12:spd;
    // who to go for: near, already fought by friends, and not too strong for us
-   let b=null,bs=1e9;for(const q of E){const s=hyp(q.x-g.x,q.z-g.z)+(q.g?.kind==='giant'&&(push||raid===g)?push?-420:-900:q.p>g.p*1.7?70:0)-(S.groups.some(o=>o!==g&&o.hot>T-3&&o.foe&&hyp(o.foe.x-q.x,o.foe.z-q.z)<80)?75:0)-(g.foe&&hyp(g.foe.x-q.x,g.foe.z-q.z)<60?45:0)-(help&&g!==raid&&hyp(q.x-own.x,q.z-own.z)<270&&hyp(g.x-own.x,g.z-own.z)<430?170:0);if(s<bs){bs=s;b=q}}g.foe=b;g.raid=raid===g&&b.g?.kind==='giant';
-   if(g.raid&&!me&&g.mode!=='back'){const s=S.t?-1:1;if(!g.via){let n=0;for(const q of foes)if(q.cls!=='G'&&q.cls!=='A')n+=(q.x>0?1:-1)*(armed(q)?3:1);const x=(n>0?-1:1)*(HALF-190);g.via=[[x,s*60],[x,-s*(HALF-300)]]}while(g.via.length&&(hyp(g.ax-g.via[0][0],g.az-g.via[0][1])<60||g.az*s<g.via[0][1]*s-40&&g.via.length>1))g.via.shift();if(g.via.length){this.head(g,g.via[0][0],g.via[0][1]);if(g.m.some(u=>u.los&&u.tgt&&hyp(u.tgt.x-u.x,u.tgt.z-u.z)<190))g.hot=T;let c=null,cs=250;for(const q of foes){if(!armed(q))continue;const d=hyp(q.x-g.x,q.z-g.z);if(d<cs){cs=d;c=q}}g.focus=c;continue}}
+   let b=null,bs=1e9;for(const q of E){const s=hyp(q.x-g.x,q.z-g.z)+(q.g?.kind==='giant'&&(push||raid===g)?push?-420:-900:q.p>g.p*1.7?70:0)-(S.groups.some(o=>o!==g&&o.hot>T-3&&o.foe&&hyp(o.foe.x-q.x,o.foe.z-q.z)<80)?75:0)-(g.foe&&hyp(g.foe.x-q.x,g.foe.z-q.z)<60?45:0)-(help&&g!==raid&&hyp(q.x-own.x,q.z-own.z)<290&&hyp(g.x-own.x,g.z-own.z)<540?170:0);if(s<bs){bs=s;b=q}}g.foe=b;g.raid=raid===g&&b.g?.kind==='giant';
+   if(g.raid&&!me&&g.mode!=='back'){const s=S.t?-1:1;if(!g.via){let n=0;for(const q of foes)if(q.cls!=='G'&&q.cls!=='A')n+=(q.x>0?1:-1)*(armed(q)?3:1);const x=(n>0?-1:1)*(HALF-190);g.via=[[x,s*60],[x,-s*(HALF-300)],[Math.sign(x)*(HALF-250),-s*(HALF-75)]]}while(g.via.length&&(hyp(g.ax-g.via[0][0],g.az-g.via[0][1])<60||g.az*s<g.via[0][1]*s-40&&g.via.length>1))g.via.shift();if(g.via.length){this.head(g,g.via[0][0],g.via[0][1]);if(g.m.some(u=>u.los&&u.tgt&&hyp(u.tgt.x-u.x,u.tgt.z-u.z)<190))g.hot=T;let c=null,cs=250;for(const q of foes){if(!armed(q))continue;const d=hyp(q.x-g.x,q.z-g.z);if(d<cs){cs=d;c=q}}g.focus=c;continue}}
    // one enemy for all of them to shoot at
    let c=null,cs=1e9;for(const q of foes){if(!armed(q))continue;const d=hyp(q.x-g.x,q.z-g.z);if(d>240)continue;const s=d*.5+(q.hp+(q.sh||0))/(q.max+(q.smax||0))*60+PRIO.M[q.cls]*.4-(q===g.focus?25:0)-(T-(q.kn?.[S.t]??-99)<2.5?50:0);if(s<cs){cs=s;c=q}}g.focus=c;if(me&&G.lock)g.focus=G.lock;
    if(g.m.some(u=>u.los&&u!==pilot&&u.tgt&&hyp(u.tgt.x-u.x,u.tgt.z-u.z)<190))g.hot=T;
@@ -53,7 +53,7 @@ export class Bots{
  // sorts everyone into lances of three to five with every weight in them. Tanks stay together, a giant is a group of its own
  muster(S,mine,pilot){const G=this.G,W=G.war,L=mine.filter(u=>veh(u)&&!(W&&u.kind==='carrier')),free=L.filter(u=>!u.grp||u.grp.side!==S);for(const g of S.groups)g.m=g.m.filter(u=>!u.dead&&!u.empty&&u.grp===g);const add=(g,u)=>{g.m.push(u);u.grp=g},make=(kind,u)=>{const g={side:S,kind,m:[],x:u.x,z:u.z,ax:u.x,az:u.z,mode:'go',h:S.t?0:Math.PI};S.groups.push(g);return g};
   // in a war they come out of the base one by one: whoever is ready waits at the gate until there are three of them
-  if(W)for(const u of free){const c=S.groups.filter(g=>g.kind==='lance'&&g.m.length&&g.m.length<5&&hyp(g.x-u.x,g.z-u.z)<(g.wait>this.T?400:170)).sort((a,b)=>(b.wait>this.T?1:0)-(a.wait>this.T?1:0)||a.m.length-b.m.length)[0];if(c)add(c,u);else{const g=make('lance',u);g.wait=this.T+(hyp(u.x-W.S[S.t].post[0],u.z-W.S[S.t].post[1])<190?20:0);add(g,u)}}
+  if(W)for(const u of free){const c=S.groups.filter(g=>g.kind==='lance'&&g.m.length&&g.m.length<5&&hyp(g.x-u.x,g.z-u.z)<(g.wait>this.T?400:170)).sort((a,b)=>(b.wait>this.T?1:0)-(a.wait>this.T?1:0)||a.m.length-b.m.length)[0];if(c)add(c,u);else{const g=make('lance',u);g.wait=this.T+(inBase(W.S[S.t],u.x,u.z)?20:0);add(g,u)}}
   else if(free.length&&!S.groups.some(g=>g.kind==='lance')){free.sort((a,b)=>a.x-b.x);const n=free.length,k=lances(n),Q=Array.from({length:k},()=>make('lance',free[0]));free.forEach((u,i)=>add(Q[Math.min(k-1,i*k/n|0)],u));for(const g of Q){g.ax=g.m.reduce((a,u)=>a+u.x,0)/g.m.length;g.az=g.m.reduce((a,u)=>a+u.z,0)/g.m.length}}
   else for(const u of free){const c=S.groups.filter(g=>g.kind==='lance'&&g.m.length&&g.m.length<5).sort((a,b)=>a.m.length-b.m.length||hyp(a.x-u.x,a.z-u.z)-hyp(b.x-u.x,b.z-u.z))[0];add(c||make('lance',u),u)}
   for(const u of mine)if(u.cls==='G'&&u.grp?.side!==S)add(make('giant',u),u);else if(u.cls==='T'&&u.grp?.side!==S){const c=S.groups.find(g=>g.kind==='armor'&&g.m.length&&g.m.length<5);add(c||make('armor',u),u)}

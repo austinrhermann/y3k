@@ -6,19 +6,21 @@ const rnd=Math.random,hyp=Math.hypot,cl=(v,a,b)=>v<a?a:v>b?b:v,pick=a=>a[rnd()*a
 // How long it goes on: reinforcements for each side, and how the store of machines is filled
 export const LENGTH={short:[50,.8],normal:[90,1.35],long:[180,2.7]};
 // Where things stand in a base: kind of machine, size of its pad, how many wait ready, how many there are in all, and the places of
-// the pads as [to the side, in from the edge of the map]
-const PARK=[['suit',11,3,9,[[-15,62],[15,62],[0,62],[30,62]]],['carrier',24,2,5,[[-50,68],[50,68]]],['tank',24,2,7,[[-17,97],[17,97]]],['strider',36,2,6,[[-53,105],[53,105]]],['scout',24,1,4,[[-86,112]]],['scout2',24,1,4,[[86,112]]],['mech',24,1,3,[[-31,147]]],['mech2',24,1,3,[[31,147]]],['crawler',36,1,3,[[-74,157]]],['assault',24,1,3,[[72,157]]]],
+// the pads as [to the side, in from the edge of the map]. The giant has the rear to itself, then come the tents, then the machines
+const PARK=[['suit',11,3,9,[[-15,102],[15,102],[0,102],[30,102]]],['carrier',24,2,5,[[-50,108],[50,108]]],['tank',24,2,7,[[-17,137],[17,137]]],['strider',36,2,6,[[-53,145],[53,145]]],['scout',24,1,4,[[-86,152]]],['scout2',24,1,4,[[86,152]]],['mech',24,1,3,[[-31,187]]],['mech2',24,1,3,[[31,187]]],['crawler',36,1,3,[[-74,197]]],['assault',24,1,3,[[72,197]]]],
  // a phone gets by with fewer kinds
- SMALL={suit:2,carrier:1,tank:2,strider:1,mech:1,crawler:1,assault:1},POST=198,DEEP=232,WIDE=106;
+ SMALL={suit:2,carrier:1,tank:2,strider:1,mech:1,crawler:1,assault:1},POST=36,CAMP=72,DEEP=232,WIDE=106;
 const NAME={suit:'POWER SUIT',carrier:'TRANSPORT',tank:'BATTLE TANK',strider:'STRIDER',scout:'SCOUT',scout2:'SCOUT',mech:'MECH',mech2:'MECH',crawler:'CRAWLER',assault:'ASSAULT MECH'};
 // what one side brings along. want: the machine picked in the menu, which is always among them
 export const lineup=(army,want,small,stock)=>{const W=wave(army),S=[...SCOUTS[army]],M=MECHS[army].map(q=>q.split('|')[0]),take=(L,w)=>{const i=L.includes(w)?L.indexOf(w):rnd()*L.length|0;return L.splice(i,1)[0]},K={};KINDS.forEach(([k],i)=>K[k]=W[i]);K.scout=take(S,want);K.scout2=take(S);K.mech=take(M,want);K.mech2=take(M);
  return PARK.filter(p=>!small||SMALL[p[0]]||K[p[0]]===want).map(([kind,size,n,all,at])=>({k:K[kind],kind,size,at,ready:small?SMALL[kind]||1:n,all:Math.max(1,Math.round(all*stock))}))};
 // Everything about a base that has to be known before the ground is made. t: whose
 export const ground=(t,L)=>{const s=t?-1:1,E=HALF,at=(x,d)=>[x*s,s*(E-d)],yaw=t?0:Math.PI,T=[];const put=(k,x,d,a=0)=>{const[X,Z]=at(x,d);T.push([k,X,Z,yaw+a])};
- for(const e of[-1,1]){put('arms',e*17,37);for(let i=0;i<3;i++)put('tent',e*(52+i*19),15+(i&1)*3,Math.PI/2);put('tent',e*33,13,Math.PI/2);put('truck2',e*84,42,e*.3);put('truck2',e*98,52,-e*.2);put('truck',e*100,80,Math.PI*.5);put('crates',e*72,38,.4);put('crates',e*25,80,1.2);put('crates',e*100,140,.2);
-  put('serv',e*50,150);put('serv',e*37,POST+4,e>0?-1.2:1.2);put('serv',e*98,160,e>0?-.5:.5);for(let i=0;i<5;i++)put('hesco',e*(42+i*13.6),DEEP-3);for(let i=0;i<4;i++)put('hesco',e*(WIDE+2),DEEP-14-i*13.5,Math.PI/2);put('nest',e*33,DEEP);put('gun',e*62,DEEP-13);put('gun',e*88,DEEP-13);put('barrier',e*20,DEEP+6);put('lamp2',e*8,30);put('lamp2',e*104,126)}
- return{things:T,x0:-WIDE,x1:WIDE,z0:t?-E+4:E-DEEP,z1:t?-E+DEEP:E-4,post:at(0,POST),spawn:at(0,30),yaw}};
+ for(const e of[-1,1]){put('arms',e*25,CAMP-3);for(let i=0;i<3;i++)put('tent',e*(44+i*19),CAMP+4+(i&1)*4,Math.PI/2);put('tent',e*90,16,Math.PI/2);put('truck2',e*62,24,e*.3);put('truck2',e*76,34,-e*.2);put('truck',e*101,84,Math.PI*.5);put('crates',e*60,46,.4);put('crates',e*88,50,1.2);put('crates',e*102,124,.2);
+  put('serv',e*50,190);put('serv',e*37,POST+4,e>0?-1.2:1.2);put('serv',e*98,200,e>0?-.5:.5);for(let i=0;i<5;i++)put('hesco',e*(42+i*13.6),DEEP-3);for(let i=0;i<4;i++)put('hesco',e*(WIDE+2),DEEP-14-i*13.5,Math.PI/2);put('nest',e*33,DEEP);put('gun',e*62,DEEP-13);put('gun',e*88,DEEP-13);put('barrier',e*20,DEEP+6);put('lamp2',e*32,CAMP-5);put('lamp2',e*104,166)}
+ return{things:T,x0:-WIDE,x1:WIDE,z0:t?-E+4:E-DEEP,z1:t?-E+DEEP:E-4,post:at(0,POST),spawn:at(0,CAMP),gate:at(0,DEEP),yaw}};
+// is something inside a base, or within g meters of it
+export const inBase=(S,x,z,g=0)=>x>S.x0-g&&x<S.x1+g&&z>S.z0-g&&z<S.z1+g;
 export class War{
  // parts every war needs, and their names in the paint shop
  static load(){return[...Object.keys(GUNS).map(k=>['ARMORY',()=>gunOf(k)]),...['pad11','pad24','pad36','pad54','cabin','charge'].map(k=>['BASE',()=>War.pad(k)])]}
@@ -29,7 +31,7 @@ export class War{
   const{scene}=G;for(const S of this.S){for(const q of S.L)S.types[q.k]={...q,left:q.all};
    for(const q of S.L)for(let i=0;i<Math.min(q.ready,q.at.length);i++){const[x,d]=q.at[i],s=S.t?-1:1;S.pads.push({k:q.k,x:x*s,z:s*(HALF-d),size:q.size,u:null,w:0,S})}
    for(const p of[...S.pads,{x:S.post[0],z:S.post[1],size:54}]){const g=War.pad('pad'+p.size).clone();g.traverse(q=>{q.castShadow=false;q.receiveShadow=true});g.position.set(p.x,G.arena.h(p.x,p.z)+.06,p.z);g.rotation.y=S.yaw;scene.add(g)}}}
- // ------------------------------------------------------------------ opening: guards, machines on their pads, everyone else in front of the tents
+ // ------------------------------------------------------------------ opening: the giant at the back, machines on their pads, everyone else in front of the tents
  open(men){const G=this.G;for(const S of this.S){const g=S.giant=G.spawn(EXTRA[S.army][0],S.t,...S.post,{exact:1,yaw:S.yaw,hp:this.len[0]>120?38000:this.len[0]<70?19000:26000});g.guard=S.post;for(const w of g.guns)w.dmg*=.5*(GUARD[g.k]||1);for(const p of S.pads)this.fill(p,false);for(let i=0;i<men-(S.t===G.myTeam?1:0);i++)this.enter(S,i);if(S.air)for(let i=0;i<S.air;i++)G.spawn(S.t?'vesper':'heron',S.t,S.post[0]+(i?60:-60),S.post[1],{exact:1,yaw:S.yaw})}}
  // a machine from the store on a pad. Later ones come up out of the ground
  fill(p,rise=true){const T=p.S.types[p.k];if(T.left<=0)return;T.left--;const u=this.G.spawn(p.k,p.S.t,p.x,p.z,{exact:1,yaw:p.S.yaw});u.empty=u.kneel=true;u.rig.kn=1;u.pad=p;u.crew=null;if(rise){u.rise=1;this.G.snd.play('land',p.x,u.y,p.z,.7)}p.u=u;p.w=0}
@@ -80,11 +82,11 @@ export class War{
  // sits where the seat is, whatever the machine under it does
  seated(u,dt){const{m,i}=u.seat,r=m.rig;if(m.dead){this.off(u,1);return}const p=r.u.seats[i],n=r.node.hips&&!r.biped?'hips':r.node.torso?'torso':r.node.hull?'hull':'hips',v=r.u.piv[n],q=this.V||(this.V=new THREE.Vector3());q.set(p[0]-v.x,p[1]-v.y,p[2]-v.z);r.node[n].localToWorld(q);u.x=q.x;u.y=q.y;u.z=q.z;u.vx=m.vx;u.vz=m.vz;u.vy=0;u.air=false;u.fuel=Math.min(100,u.fuel+30*dt);const w=u===this.G.me?u.wy:u.fireOK||u.combat>0?u.wy:m.hdg+(p[0]>0?.9:-.9);u.yaw+=cl(wrap(w-u.yaw),-7*dt,7*dt);u.hdg=u.yaw;u.pitch+=(cl(u.wp||0,-.75,.85)-u.pitch)*Math.min(1,dt*7);u.combat-=dt;u.rig.update(dt,{vf:0,vs:0,af:0,as:0,turn:0,yaw:0,pitch:u.pitch,boost:false,air:false,kneel:false,top:u.speed,combat:u.combat>0,crouch:false,hdg:u.hdg,gnd:null});if(u.rig.tick){u.rig.tick=false;u.rig.root.rotation.y=u.hdg}u.rig.root.position.set(u.x,u.y,u.z);u.rig.root.updateMatrixWorld(true)}
  // when a bot gets off
- rider(u,t,d,dt){const m=u.seat.m,s=u.seat;if(m.empty){if((s.w=(s.w??1.5+s.i*.3)-dt)<0)this.off(u);return}if(m!==this.G.me){if(m.cs==='drop'&&(s.w=(s.w??s.i*.28)-dt)<0)this.off(u);return}const S=this.S[u.team],far=hyp(m.x-S.post[0],m.z-S.post[1])>150;s.w=hyp(m.vx,m.vz)<2.5&&far?(s.w||0)+dt:0;if(s.w>1.2+s.i*.25)this.off(u)}
+ rider(u,t,d,dt){const m=u.seat.m,s=u.seat;if(m.empty){if((s.w=(s.w??1.5+s.i*.3)-dt)<0)this.off(u);return}if(m!==this.G.me){if(m.cs==='drop'&&(s.w=(s.w??s.i*.28)-dt)<0)this.off(u);return}const far=!inBase(this.S[u.team],m.x,m.z,20);s.w=hyp(m.vx,m.vz)<2.5&&far?(s.w||0)+dt:0;if(s.w>1.2+s.i*.25)this.off(u)}
  // drives a transport: waits until it is full, carries them up to the fighting, helps out for a while and goes back for more
  car(u,t,d,dt){const G=this.G,B=G.bots,T=G.time,S=this.S[u.team],n=u.riders?u.riders.filter(r=>r&&!r.dead).length:0,all=u.rig.u.seats.length,home=hyp(u.x-S.spawn[0],u.z-S.spawn[1]);u.ct=(u.ct||0)+dt;u.md='go';
   // nobody left to carry: it fights to the end
-  if(S.res<=0&&!n&&!G.units.some(e=>!e.dead&&e.cls==='I'&&e.team===u.team&&!e.foot)){u.cs='help';u.ct=0}
+  if(S.res<=0&&!n&&!G.units.some(e=>!e.dead&&e.cls==='I'&&e.team===u.team&&!e.foot)){u.cs='help';u.ct=0;B.driver(u,t,d,dt);return}
   if(u.cs==='load'){if(u.ct>12&&!n&&!G.units.some(e=>!e.dead&&e.cls==='I'&&e.team===u.team&&!e.foot)){u.cs='help';u.ct=-60;return}if(n>=all||n>=all*.6&&u.ct>9||n&&u.ct>18||u.ct>32){u.cs='go';u.ct=0;u.to=null}return}
   if(u.cs==='go'){if(!u.to||u.ct>(u.tn||0)){u.tn=u.ct+4;// where the nearest enemies are that are not alone at their base, and stop well short of them
     const f=this.front(S,u);u.to=f}const l=B.goTo(u,u.way,u.to[0],u.to[1],dt);u.boostOn=l>50&&u.fuel>35;if(l<14||u.los&&d<115&&t.cls!=='A'||u.hp<u.max*.3&&n&&home>260||u.ct>150){u.cs='drop';u.ct=0}return}
@@ -92,6 +94,6 @@ export class War{
   if(u.cs==='help'){if(u.ct>26||u.hp<u.max*.5){u.cs='back';u.ct=0;u.spot=null;return}B.driver(u,t,d,dt);return}
   const p=u.home0||S.spawn,l=B.goTo(u,u.way,p[0],p[1]-(S.t?-1:1)*6,dt);u.boostOn=l>60&&u.fuel>35;if(l<16||home<60&&u.stuck>.6){u.cs='load';u.ct=0}}
  // a spot behind the front line
- front(S,u){const s=S.t?-1:1,E=this.S[1-S.t];let b=null,bs=1e9;for(const g of this.G.bots.sides[S.t].groups)if(g.hot>this.G.time-6&&g.m.length){const q=hyp(g.x-u.x,g.z-u.z);if(q<bs){bs=q;b=[g.x,g.z+s*18]}}if(!b)for(const e of this.G.units){if(e.dead||e.empty||e.team===S.t||e.cls==='A'||e===E.giant||hyp(e.x-E.post[0],e.z-E.post[1])<150)continue;const q=hyp(e.x-u.x,e.z-u.z);if(q<bs){bs=q;const x=u.x-e.x,z=u.z-e.z,l=hyp(x,z)||1;b=[e.x+x/l*110,e.z+z/l*110]}}
-  if(!b)b=[E.post[0]+(rnd()-.5)*160,E.post[1]+s*210];const q=this.G.arena.free(cl(b[0],-HALF+40,HALF-40),cl(b[1],-HALF+40,HALF-40),u.r+1,u.way);return q}
+ front(S,u){const s=S.t?-1:1,E=this.S[1-S.t];let b=null,bs=1e9;for(const g of this.G.bots.sides[S.t].groups)if(g.hot>this.G.time-6&&g.m.length){const q=hyp(g.x-u.x,g.z-u.z);if(q<bs){bs=q;b=[g.x,g.z+s*18]}}if(!b)for(const e of this.G.units){if(e.dead||e.empty||e.team===S.t||e.cls==='A'||e===E.giant||inBase(E,e.x,e.z,50))continue;const q=hyp(e.x-u.x,e.z-u.z);if(q<bs){bs=q;const x=u.x-e.x,z=u.z-e.z,l=hyp(x,z)||1;b=[e.x+x/l*110,e.z+z/l*110]}}
+  if(!b)b=[E.gate[0]+(rnd()-.5)*160,E.gate[1]+s*176];const q=this.G.arena.free(cl(b[0],-HALF+40,HALF-40),cl(b[1],-HALF+40,HALF-40),u.r+1,u.way);return q}
 }

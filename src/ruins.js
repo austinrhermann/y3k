@@ -19,7 +19,7 @@ const STY=[
  {n:'walkup',pal:{wall:'#8a5d48',trim:'#8b8476',int:'#86998c'},fac:[['brick',0],['brick',1],['brick',4],['brick',0]],base:'shop',pil:.2,band:.32,bal:.16,hp:210},
  // shipping containers in three colors, two rooms long each. Mechs push straight through them
  ...['#7d3f2e','#4f6470','#6f7350'].map((wall,i)=>({n:'cont'+i,pal:{wall,trim:['#542b21','#37474f','#4b4e36'][i],int:'#3b3734'},fac:[['cont',0],['cont',0],['cont',1],['cont',0]],base:'cont',pil:0,band:0,bal:0,hp:90,low:1,box:1}))];
-for(const s of STY)s.hp*=.585;
+for(const s of STY)s.hp*=.82;
 export const S_TOWER=7,S_STACK=8,S_GLASS=9,S_WALL=10,S_BAR=11,S_BRICK=12,S_CONT=13;
 const TILE={};let ATLAS=null,next=0;
 const CON=hex('#8d897e'),DRK=[.1,.1,.1],RUST=hex('#6a4229');
@@ -103,8 +103,10 @@ export class Building{
     if(S.pod&&j>1&&(j+f*2+d)%3===0&&h3(i*5+d,j,k*3+this.seed)>.3){const q=2.2;B.q(P(.02,.06,q),P(.98,.06,q),P(.98,.94,q),P(.02,.94,q),a+'p0',sh);B.q(P(.98,.06,q),P(.98,.06),P(.98,.94),P(.98,.94,q),a+'t',sh*.8);B.q(P(.02,.06),P(.02,.06,q),P(.02,.94,q),P(.02,.94),a+'t',sh*.8)}
     if(S.but){const q0=2.7*(1-j/ny)+.7,q1=2.7*(1-(j+1)/ny)+.7;B.q(P(.2,0,q0),P(.62,0,q0),P(.62,1,q1),P(.2,1,q1),a+'t',sh*1.08);B.q(P(.62,0,q0),P(.62,0),P(.62,1),P(.62,1,q1),a+'t',sh*.8);B.q(P(.2,0),P(.2,0,q0),P(.2,1,q1),P(.2,1),a+'t',sh*.8)}}
    if(!this.on(i,j+1,k))B.q([X,Y+CELL,Z+CELL],[X+CELL,Y+CELL,Z+CELL],[X+CELL,Y+CELL,Z],[X,Y+CELL,Z],this.had(i,j+1,k)?'ifloor':S.box?a+'f00':'roof',.86*so)}
-  const g=B.geo();if(this.lo){this.lo.geometry.dispose();this.lo.geometry=g}else{this.lo=new THREE.Mesh(g,atlas().mat);this.lo.receiveShadow=true;scene.add(this.lo)}this.loDirty=false;this.lo.visible=!this.det}
- show(det){this.det=det;for(const m of this.secs)if(m)m.visible=det&&m.geometry.attributes.position.count>0;if(this.lo)this.lo.visible=!det}
+  const g=B.geo();if(this.lo){this.lo.geometry.dispose();this.lo.geometry=g}else{this.lo=new THREE.Mesh(g,atlas().mat);this.lo.receiveShadow=true;scene.add(this.lo)}this.loDirty=false;this.lo.visible=!this.det&&!this.gone}
+ show(det){this.det=det;for(const m of this.secs)if(m)m.visible=det&&m.geometry.attributes.position.count>0;if(this.lo)this.lo.visible=!det&&!this.gone}
+ // lost in the haze
+ haze(on){if(this.gone!==on){this.gone=on;if(this.lo)this.lo.visible=!this.det&&!on}}
  forget(scene){for(const m of this.secs)if(m){scene.remove(m);m.geometry.dispose()}this.secs=[];for(let i=0;i<this.nsec;i++)this.dirty.add(i)}
  // loose geometry for a group of rooms, centered on its middle
  chunk(list,B,cheap){const N=this.nx*this.nz,set=new Set(list),on=(i,j,k)=>i>=0&&j>=0&&k>=0&&i<this.nx&&j<this.ny&&k<this.nz&&set.has(this.id(i,j,k));let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;for(const c of list){const j=c/N|0,k=(c-j*N)/this.nx|0,i=c%this.nx;x0=Math.min(x0,i);x1=Math.max(x1,i+1);y0=Math.min(y0,j);y1=Math.max(y1,j+1);z0=Math.min(z0,k);z1=Math.max(z1,k+1)}const cx=(x0+x1)*CELL/2,cy=(y0+y1)*CELL/2,cz=(z0+z1)*CELL/2;for(const c of list){const j=c/N|0,k=(c-j*N)/this.nx|0;this.cell(B,c%this.nx,j,k,on,-cx,-cy,-cz,cheap)}return{g:B.geo(),x:this.x0+cx,y:this.y0+cy,z:this.z0+cz,h:(y1-y0)*CELL,w:(x1-x0)*CELL,d:(z1-z0)*CELL}}
