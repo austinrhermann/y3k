@@ -1,7 +1,7 @@
 import {Model,rng,PAL} from './kit.js';const PALy=PAL.yours,PALe=PAL.enemy;
 // ---------- shared mech parts
 export function rotary(m,L,r,n=6,st='g'){m.mark('rot',L*.82,r);m.box(r*3,r*3,L*.34,st,{c:r*.7,y0:-r*1.5});m.at([0,0,L*.17],()=>{m.cyl([[0,r*1.25],[L*.08,r*1.25]],8,'j',{axis:'z'});for(let i=0;i<n;i++){const a=i/n*6.283;m.at([Math.cos(a)*r*.72,Math.sin(a)*r*.72,0],()=>m.cyl([[0,r*.26],[L*.66,r*.26]],4,'r',{axis:'z'}))}m.at([0,0,L*.34],()=>m.cyl([[0,r*1.12],[L*.05,r*1.12]],8,'j',{axis:'z'}));m.at([0,0,L*.58],()=>m.cyl([[0,r*1.12],[L*.05,r*1.12]],8,'g',{axis:'z'}))})}
-export function cannon(m,L,r,o={}){m.mark('can',L,r);const n=o.n||8;m.cyl([[0,r*1.6],[L*.18,r*1.6]],n,'g',{axis:'z'});m.cyl([[L*.18,r*1.15],[L*.42,r]],n,'r',{axis:'z'});m.cyl([[L*.42,r*.8],[L*.86,r*.72]],n,'r',{axis:'z'});m.at([0,0,L*.86],()=>o.brake===0?0:m.box(r*2.6,r*1.9,L*.13,'g',{c:r*.4,front:'x'}))}
+export function cannon(m,L,r,o={}){m.mark('can',L,r);const n=o.n||8;m.cyl([[0,r*1.6],[L*.18,r*1.6]],n,'g',{axis:'z'});m.cyl([[L*.18,r*1.15],[L*.42,r]],n,'r',{axis:'z'});m.cyl([[L*.42,r*.8],[L*(o.brake===0?.97:.86),r*.72]],n,'r',{axis:'z'});m.at([0,0,L*.86],()=>o.brake===0?0:m.box(r*2.6,r*1.9,L*.13,'g',{c:r*.4,front:'x'}))}
 export function pod(m,w,h,d,nx,ny,o={}){m.box(w,h,d,o.st||'a',{c:o.c??.12*w,front:'m',fo:{nx,ny},...o})}
 export function antenna(m,h,r){m.cyl([[0,r*2.4],[h*.12,r*2]],4,'j');m.cyl([[h*.1,r],[h,r*.45]],3,'g')}
 export function piston(m,a,b,r){m.seg(a,b,r,6,'j',{r2:r});const c=a.map((v,i)=>v+(b[i]-v)*.55);m.seg(a,c,r*1.6,6,'g')}
