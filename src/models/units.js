@@ -58,7 +58,7 @@ export function soldier(name,pal,o){let gm=null;const m=new Model(name,pal,{atla
    // pauldron: a thick arched shell over the shoulder, a rim, and a second plate hanging below it
    m.part('torso',[0,0,0],()=>m.at([k*.252,.468,-.005],[0,0,-k*15],()=>{const d={dec:[{t:o.num||'',h:.62,y:.46,c:o.numc,w:.95}]};m.ext([[-.17,-.11],[-.178,.0],[-.115,.092],[.115,.092],[.178,.0],[.17,-.11]],.215,'a',{bev:.05,in:.05,camo:0,...PL,...(o.num?{bo:k>0?d:{},ao:k<0?d:{}}:{})});m.at([0,-.105,0],()=>m.box(.232,.04,.37,'a2',{c:.05,...PL}));m.at([k*.034,-.165,0],[0,0,-k*7],()=>m.box(.15,.105,.3,'a',{c:.04,bw:.9,camo:0,...PL}))},.9))}
  });
- const g=m.build();if(gm){const pv=m.piv.weapon,M=new THREE.Matrix4().makeTranslation(-pv.x,-pv.y,-pv.z).multiply(gm);for(const c of fpgun().children){const q=new THREE.Mesh(c.geometry.clone().applyMatrix4(M),c.material);q.name='weapon'+(c.name.endsWith('_glow')?'_glow':'');q.position.copy(pv);q.castShadow=true;q.receiveShadow=true;g.add(q)}}return g}
+ const g=m.build();g.userData.grip=gm;if(gm){const pv=m.piv.weapon,M=new THREE.Matrix4().makeTranslation(-pv.x,-pv.y,-pv.z).multiply(gm);for(const c of fpgun().children){const q=new THREE.Mesh(c.geometry.clone().applyMatrix4(M),c.material);q.name='weapon'+(c.name.endsWith('_glow')?'_glow':'');q.position.copy(pv);q.castShadow=true;q.receiveShadow=true;g.add(q)}}return g}
 const ring6=(rx0,y,rz0,rx=rx0*1.24,rz=rz0*1.2)=>Array.from({length:6},(_,i)=>{const t=i/6*Math.PI*2+Math.PI/6;return[Math.cos(t)*rx,y,-Math.sin(t)*rz]});
 const ringB=(rx0,y,rz0,rx=rx0*1.1,rz=rz0*1.14)=>[[rx,y,-rz*.55],[rx*.6,y,-rz],[-rx*.6,y,-rz],[-rx,y,-rz*.55],[-rx,y,rz*.5],[-rx*.55,y,rz],[rx*.55,y,rz],[rx,y,rz*.5]];
 // side 0 = front face quad

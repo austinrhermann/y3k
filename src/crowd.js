@@ -1,13 +1,13 @@
-// Draws every soldier in the battle in a handful of calls: one instanced mesh per body part and uniform.
-// Each soldier keeps his own skeleton (Rig); only the finished matrices are copied over.
+// Draws every soldier in the battle in a handful of calls: one instanced mesh for every shape there is. Men with different guns
+// share the same body, so they share its meshes too. Each soldier keeps his own skeleton (Rig); only the finished matrices are copied over.
 import * as THREE from 'three';
-const CAP=340,C=new THREE.Color();
+const CAP=340;
 export class Crowd{
  constructor(scene){this.s=scene;this.k=new Map()}
- kind(u){let g=this.k.get(u.k);if(g)return g;const col=new THREE.InstancedBufferAttribute(new Float32Array(CAP*3).fill(1),3);col.setUsage(THREE.DynamicDrawUsage);g={n:0,col,im:[]};const mat=new Map();
-  for(const m of this.parts(u)){if(!mat.has(m.material)){const c=m.material.clone();if(c.emissive)c.emissive.setRGB(0,0,0);mat.set(m.material,c)}const im=new THREE.InstancedMesh(m.geometry,mat.get(m.material),CAP);im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.instanceColor=col;im.frustumCulled=false;im.castShadow=m.castShadow;im.receiveShadow=m.receiveShadow;im.count=0;this.s.add(im);g.im.push(im)}this.k.set(u.k,g);return g}
- parts(u){if(u.meshes)return u.meshes;const L=[];u.rig.root.traverse(m=>{if(m.isMesh)L.push(m)});return u.meshes=L}
- update(units){for(const g of this.k.values())g.n=0;for(const u of units){if(u.cls!=='I'||u.foot||u.dead&&!u.lie)continue;const g=this.kind(u),i=g.n;if(i>=CAP)continue;g.n++;const P=this.parts(u);for(let j=0;j<P.length;j++)P[j].matrixWorld.toArray(g.im[j].instanceMatrix.array,i*16);const f=u.dead?.6:1;g.col.setXYZ(i,f,f,f)}
-  for(const g of this.k.values()){g.col.needsUpdate=true;for(const im of g.im){im.count=g.n;im.instanceMatrix.needsUpdate=true}}}
- dispose(){for(const g of this.k.values())for(const im of g.im){im.dispose();im.material.dispose()}this.k.clear()}
+ // the mesh that draws this shape for everyone
+ set(m){const key=m.geometry.uuid;let g=this.k.get(key);if(g)return g;const mat=m.material.clone();if(mat.emissive)mat.emissive.setRGB(0,0,0);const im=new THREE.InstancedMesh(m.geometry,mat,CAP),col=new THREE.InstancedBufferAttribute(new Float32Array(CAP*3).fill(1),3);col.setUsage(THREE.DynamicDrawUsage);im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.instanceColor=col;im.frustumCulled=false;im.castShadow=m.castShadow;im.receiveShadow=m.receiveShadow;im.count=0;this.s.add(im);g={im,n:0};this.k.set(key,g);return g}
+ parts(u){if(u.meshes)return u.meshes;const L=[];u.rig.root.traverse(m=>{if(m.isMesh)L.push([m,this.set(m)])});return u.meshes=L}
+ update(units){for(const g of this.k.values())g.n=0;for(const u of units){if(u.cls!=='I'||u.foot||u.dead&&!u.lie)continue;const f=u.dead?.6:1;for(const[m,g]of this.parts(u)){const i=g.n;if(i>=CAP)continue;g.n++;m.matrixWorld.toArray(g.im.instanceMatrix.array,i*16);const c=g.im.instanceColor.array;c[i*3]=c[i*3+1]=c[i*3+2]=f}}
+  for(const{im,n}of this.k.values()){im.visible=n>0;im.count=n;im.instanceMatrix.needsUpdate=im.instanceColor.needsUpdate=true}}
+ dispose(){for(const{im}of this.k.values()){im.dispose();im.material.dispose()}this.k.clear()}
 }

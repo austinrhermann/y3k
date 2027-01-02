@@ -1,7 +1,8 @@
 // Plans a battlefield before anything gets built: the lay of the land, downtowns and the roads between them, what stands on
 // each plot, street furniture. Lengths are in meters, x and z run from -HALF to HALF, team 0 forms up at the +z edge
 import {n3} from './models/kit.js';import {CELL as C,S_TOWER,S_STACK,S_GLASS,S_WALL,S_BAR,S_BRICK,S_CONT} from './ruins.js';
-export const HALF=420;
+// Half the length of a side. A battlefield is n tiles of 142 m across: 6 for a line battle, more when the two sides have bases
+export let HALF=420;export const sizeMap=n=>{HALF=n*71-6};
 const ss=v=>{v=v<0?0:v>1?1:v;return v*v*(3-2*v)},cl=(v,a,b)=>v<a?a:v>b?b:v,hyp=Math.hypot;
 // how far a point is outside a rectangle
 const off=(q,x,z)=>hyp(Math.max(q.x0-x,0,x-q.x1),Math.max(q.z0-z,0,z-q.z1));
@@ -12,17 +13,17 @@ const curve=P=>{const O=[];for(let i=0;i<P.length-1;i++){const a=P[Math.max(0,i-
 // zones: ground the two sides form up on, kept flat and clear. open: a firing range down the middle
 export function plan(R,{zones,open}){
  const i_=(a,b)=>a+(R()*(b-a+1)|0),r_=(a,b)=>a+R()*(b-a),pick=a=>a[R()*a.length|0],shuf=a=>{for(let i=a.length-1;i>0;i--){const j=R()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a},fl=t=>i_(...TIER[t]);
- const towns=[],roads=[],lots=[],shells=[],props=[],heaps=[],pits=[],rails=[],parks=[],E=HALF;
+ const towns=[],roads=[],lots=[],shells=[],props=[],heaps=[],pits=[],rails=[],parks=[],E=HALF,big=E/420,more=n=>Math.round(n*big*big);
  const zone=(q,g)=>zones.some(p=>q.x1>p.x0-g&&q.x0<p.x1+g&&q.z1>p.z0-g&&q.z0<p.z1+g),gap=(a,b)=>hyp(Math.max(a.x0-b.x1,b.x0-a.x1,0),Math.max(a.z0-b.z1,b.z0-a.z1,0));
  // ------------------------------------------------------------------ downtowns: plots of L rooms with streets S meters wide
  const town=(cx,cz,cols,rows,L,S,core)=>{const w=cols*L*C+(cols-1)*S,d=rows*L*C+(rows-1)*S;return{cx,cz,cols,rows,L,S,core,x0:cx-w/2,x1:cx+w/2,z0:cz-d/2,z1:cz+d/2}};
  // a drained canal between the middle of the map and one of the bases, bending off on the sides. Roads cross it on embankments
- const canal=[];let depth=0;if(!open&&R()<.4){const s=R()<.5?-1:1,q=s*r_(177,184),a=s*r_(-150,80),b=s*r_(-150,80),n=R()*6;depth=r_(8,11);for(let i=-E;i<=E;i+=8)canal.push([i,q+(i<0?a:b)*ss((Math.abs(i)-120)/250)+Math.sin(i/60+n)*4])}
+ const canal=[];let depth=0;if(!open&&R()<.4){const s=R()<.5?-1:1,q=s*r_(177,184)*big,a=s*r_(-150,80)*big,b=s*r_(-150,80)*big,n=R()*6;depth=r_(8,11);for(let i=-E;i<=E;i+=8)canal.push([i,q+(i<0?a:b)*ss((Math.abs(i)-120)/250)+Math.sin(i/60+n)*4])}
  const wet=(x,z)=>{let b=1e9;for(const p of canal){const d=hyp(p[0]-x,p[1]-z);if(d<b)b=d}return b};
  const found=(make,g,n=90)=>{for(let i=0;i<n;i++){const t=make(),m=t.S+10;if(t.x0<-E+m||t.x1>E-m||t.z0<-E+m||t.z1>E-m||zone(t,t.S+6)||towns.some(q=>gap(q,t)<g)||canal.some(([x,z])=>off(t,x,z)<t.S/2+20))continue;towns.push(t);return t}return null};
  if(open)for(const s of[-1,1])found(()=>town(s*r_(190,235),r_(-120,120),3,i_(3,4),6,28,1),60);
  else{found(()=>{const[c,r]=pick([[4,4],[5,4],[5,4],[6,3],[5,3]]);return town(r_(-95,95),r_(-34,34),c,r,pick([6,6,7]),28,1)},60);
-  const n=i_(3,4);for(let i=0;i<n;i++)found(()=>{const[c,r]=pick([[3,3],[3,2],[2,3],[4,2],[2,2],[3,3]]);return town(r_(-340,340),r_(-340,340),c,r,pick([5,6,6,7]),27,0)},46)}
+  const n=more(i_(3,4));for(let i=0;i<n;i++)found(()=>{const[c,r]=pick([[3,3],[3,2],[2,3],[4,2],[2,2],[3,3]]);return town(r_(80-E,E-80),r_(80-E,E-80),c,r,pick([5,6,6,7]),27,0)},46)}
  const core=towns[0];
  // ------------------------------------------------------------------ roads. hw: half the width of the asphalt, sw: sidewalk
  const road=(p,hw,sw,k)=>{const r={p,hw,sw,k};roads.push(r);return r};
@@ -42,7 +43,7 @@ export function plan(R,{zones,open}){
  if(!open&&R()<.6)for(let t=0;t<30;t++){const h=R()<.5,q=r_(-E+60,E-60),line=d=>h?{x0:-E,x1:E,z0:q-d,z1:q+d}:{x0:q-d,x1:q+d,z0:-E,z1:E};if(zone(line(7),4)||towns.some(t=>gap(t,line(6))<t.S-4)||canal.filter(p=>Math.abs((h?p[1]:p[0])-q)<34).length>9)continue;rails.push({h,q});roads.push({p:h?[[-E+2,q],[E-2,q]]:[[q,-E+2],[q,E-2]],hw:4.5,sw:0,k:'rail',h});break}
  // ------------------------------------------------------------------ the lay of the land
  const sd=R()*900,amp=open?0:r_(8,15),wl=r_(160,240),hills=[],ridges=[];
- if(!open){for(let i=i_(5,8),t=0;i>0&&t<90;t++){const r=r_(55,120),x=r_(-370,370),z=r_(-340,340);if(zone({x0:x-r*.5,x1:x+r*.5,z0:z-r*.5,z1:z+r*.5},0)||hills.some(h=>hyp(h.x-x,h.z-z)<(h.r+r)*.7))continue;hills.push({x,z,r,h:r*r_(.2,.33),e:r_(.7,1.4)});i--}
+ if(!open){for(let i=more(i_(5,8)),t=0;i>0&&t<160;t++){const r=r_(55,120),x=r_(50-E,E-50),z=r_(80-E,E-80);if(zone({x0:x-r*.5,x1:x+r*.5,z0:z-r*.5,z1:z+r*.5},0)||hills.some(h=>hyp(h.x-x,h.z-z)<(h.r+r)*.7))continue;hills.push({x,z,r,h:r*r_(.2,.33),e:r_(.7,1.4)});i--}
   if(R()<.55){const a=r_(0,3.14),d=r_(-170,170);ridges.push({a,x:Math.cos(a)*d,z:-Math.sin(a)*d*.6,w:r_(36,54),h:r_(13,22),L:r_(130,240)})}}
  const wild=(x,z)=>{let y=(n3(x/wl+sd,z/wl+sd,5)-.5)*2.4*amp+(n3(x/wl*2.5+sd,z/wl*2.5,9)-.5)*.8*amp;for(const h of hills){const d=hyp(x-h.x,(z-h.z)*h.e)/h.r*(1+(n3(x/26,z/26,21)-.5)*.3);if(d<1)y+=h.h*(1-d*d)**1.6}
   for(const q of ridges){const u=(x-q.x)*Math.cos(q.a)-(z-q.z)*Math.sin(q.a),v=(x-q.x)*Math.sin(q.a)+(z-q.z)*Math.cos(q.a)+(n3(u/60+9,2,31)-.5)*40,k=Math.abs(v)/q.w;if(k<1&&Math.abs(u)<q.L)y+=q.h*ss(1-k)*ss((q.L-Math.abs(u))/60)*(.55+.9*n3(u/46+3,5,33))}return y};
@@ -91,18 +92,18 @@ export function plan(R,{zones,open}){
   plant:[16,13,(x,z)=>shells.push({k:'plant',x:x+6.5*C,z:z+6.5*C,a:0,s:1.3,r:30,hp:1.8,size:7,cols:[[0,0],[22,-8],[25,8]]})],
   park:[12,12,(x,z)=>{parks.push({x0:x,x1:x+12*C,z0:z,z1:z+12*C});for(let i=0;i<17;i++)P('tree',x+r_(2,56),z+r_(2,56));if(R()<.5)shells.push({k:'obelisk',x:x+6*C,z:z+6*C,a:0,s:1.2,r:6})}]};
  const deal=()=>shuf(['homes','homes','homes','works','deck','court','pair','pair','slab','lone','lone','yard','yard','park','park','plant','works','slab','court']);
- let bag=deal(),put=0;for(let t=0;t<1500&&put<(open?10:25);t++){const k=bag[put%bag.length],[a,b,fn]=SITE[k];let x,z;const o=roads.filter(r=>r.p.length>2&&r.k!=='rail');if(o.length&&R()<.72){const r=pick(o),p=pick(r.p),s=R()<.5?1:-1,g=r_(24,62);x=p[0]+s*g*(R()<.5?1:.2);z=p[1]+s*g*(R()<.5?.2:1)}else{x=r_(-E+50,E-50);z=r_(-E+50,E-50)}const q=box(x,z,a,b);if(taken(q,19))continue;fn(q.x0,q.z0);put++}
+ let bag=deal(),put=0;for(let t=0;t<2600&&put<(open?10:more(25));t++){const k=bag[put%bag.length],[a,b,fn]=SITE[k];let x,z;const o=roads.filter(r=>r.p.length>2&&r.k!=='rail');if(o.length&&R()<.72){const r=pick(o),p=pick(r.p),s=R()<.5?1:-1,g=r_(24,62);x=p[0]+s*g*(R()<.5?1:.2);z=p[1]+s*g*(R()<.5?.2:1)}else{x=r_(-E+50,E-50);z=r_(-E+50,E-50)}const q=box(x,z,a,b);if(taken(q,19))continue;fn(q.x0,q.z0);put++}
  // the train: one building to each wagon
  for(const{h,q}of rails)for(let t=0;t<40;t++){const n=i_(5,8),l=4*C+2.2,a=r_(-E+40,E-40-n*l),L={x0:h?a:q-2,x1:h?a+n*l:q+2,z0:h?q-2:a,z1:h?q+2:a+n*l};if(zone(L,10)||lots.some(b=>gap(b,L)<12)||towns.some(t=>gap(t,L)<14)||roads.some(r=>r.k!=='rail'&&curveHits(r,L,12)))continue;for(let i=0;i<n;i++)if(R()<.88)lot(h?a+i*l:q-C/2,h?q-C/2:a+i*l,h?4:1,R()<.3?2:1,h?1:4,S_CONT,.08,undefined,0);break}
  // long city walls out in the open, broken where a road goes through
- for(let t=0,n=0;t<160&&n<(open?2:5);t++){const h=R()<.6,L=i_(22,44),x=r_(-E+120,E-120),z=r_(-E+120,E-120),q=box(x,z,h?L:2,h?2:L);if(taken(q,24,7))continue;lot(q.x0,q.z0,h?L:2,i_(5,6),h?2:L,S_WALL,.16+R()*.26,undefined,0);n++}
+ for(let t=0,n=0;t<200&&n<(open?2:more(5));t++){const h=R()<.6,L=i_(22,44),x=r_(-E+120,E-120),z=r_(-E+120,E-120),q=box(x,z,h?L:2,h?2:L);if(taken(q,24,7))continue;lot(q.x0,q.z0,h?L:2,i_(5,6),h?2:L,S_WALL,.16+R()*.26,undefined,0);n++}
  // blast walls in rows, hip high to a mech
- for(let t=0,n=0;t<240&&n<12;t++){const h=R()<.5,L=i_(6,14),o=pick(zones.length?zones:[{x0:-90,x1:90,z0:200,z1:200}]),s=R()<.5&&!open,x=s?r_(o.x0-60,o.x1+60):r_(-E+80,E-80),z=s?(o.z0+o.z1>0?o.z0-r_(18,70):o.z1+r_(18,70)):r_(-E+90,E-90),q=box(x,z,h?L:1,h?1:L);if(taken(q,16,3))continue;lot(q.x0,q.z0,h?L:1,i_(1,2),h?1:L,S_BAR,.1+R()*.25,undefined,0);n++}
+ for(let t=0,n=0;t<300&&n<more(12);t++){const h=R()<.5,L=i_(6,14),o=pick(zones.length?zones:[{x0:-90,x1:90,z0:200,z1:200}]),s=R()<.5&&!open,x=s?r_(o.x0-60,o.x1+60):r_(-E+80,E-80),z=s?(o.z0+o.z1>0?o.z0-r_(18,70):o.z1+r_(18,70)):r_(-E+90,E-90),q=box(x,z,h?L:1,h?1:L);if(taken(q,16,3))continue;lot(q.x0,q.z0,h?L:1,i_(1,2),h?1:L,S_BAR,.1+R()*.25,undefined,0);n++}
  // ------------------------------------------------------------------ holes and heaps left by earlier fighting
  const spot=(r,g)=>{for(let t=0;t<50;t++){const x=r_(-E+r+24,E-r-24),z=r_(-E+r+24,E-r-24),q={x0:x-r,x1:x+r,z0:z-r,z1:z+r};if(zone(q,open?30:6)||open&&Math.abs(x)<r+30||lots.some(b=>off(b,x,z)<r*.8+g)||shells.some(s=>hyp(s.x-x,s.z-z)<r+s.r+4)||[...heaps,...pits].some(s=>hyp(s.x-x,s.z-z)<(s.r+r)*1.05))continue;return[x,z]}return null};
  for(let i=open?1:i_(1,3);i>0;i--){const r=r_(30,54),p=spot(r,6);if(p)pits.push({x:p[0],z:p[1],r,d:r*r_(.2,.28)})}
- for(let i=open?2:i_(3,5);i>0;i--){const r=r_(22,36),p=spot(r,5);if(p)heaps.push({x:p[0],z:p[1],r,h:r*r_(.32,.42)})}
- for(let i=i_(9,15);i>0;i--){const r=r_(8,17),p=spot(r,2);if(p)pits.push({x:p[0],z:p[1],r,d:r*r_(.2,.3)})}
+ for(let i=open?2:more(i_(3,5));i>0;i--){const r=r_(22,36),p=spot(r,5);if(p)heaps.push({x:p[0],z:p[1],r,h:r*r_(.32,.42)})}
+ for(let i=more(i_(9,15));i>0;i--){const r=r_(8,17),p=spot(r,2);if(p)pits.push({x:p[0],z:p[1],r,d:r*r_(.2,.3)})}
  // ------------------------------------------------------------------ along the roads
  const along=(r,step,fn)=>{let s=step*.5;for(let i=0;i<r.p.length-1;i++){const[ax,az]=r.p[i],[bx,bz]=r.p[i+1],l=hyp(bx-ax,bz-az)||1,ux=(bx-ax)/l,uz=(bz-az)/l;while(s<l){fn(ax+ux*s,az+uz*s,ux,uz);s+=step*(.9+R()*.2)}s-=l}},cross=(x,z,r,g)=>roads.some(q=>q!==r&&curveHits(q,{x0:x,x1:x,z0:z,z1:z},q.hw+g));
  for(const r of roads){if(r.k==='rail')continue;let s=1;const av=r.k==='ave',intown=r.p.length===2;
@@ -114,9 +115,9 @@ export function plan(R,{zones,open}){
   if(!intown)along(r,120,(x,z,ux,uz)=>{const s=R()<.5?1:-1,o=s*(r.hw+13);P('board',x-uz*o,z+ux*o,Math.atan2(-ux*.8+uz*s*.6,-uz*.8-ux*s*.6))})}
  for(const t of towns){t.xs.forEach((x,i)=>t.zs.forEach((z,j)=>{if(R()<.25)return;const m=(i===t.mx||j===t.mz)&&t.core?10.6:8;P('signal',x+m,z+m,Math.PI);if(R()<.7)P('signal',x-m,z-m,0)}));if(R()<.7)P('gate',t.xs[t.mx],t.zs[R()<.5?0:t.rows]+r_(-.5,.5)*9,0)}
  // groves out on the slopes
- for(let i=0;i<(open?3:9);i++){const x=r_(-E+40,E-40),z=r_(-E+40,E-40);for(let j=i_(4,9);j>0;j--)P('tree',x+r_(-22,22),z+r_(-22,22))}
+ for(let i=0;i<(open?3:more(9));i++){const x=r_(-E+40,E-40),z=r_(-E+40,E-40);for(let j=i_(4,9);j>0;j--)P('tree',x+r_(-22,22),z+r_(-22,22))}
  // ------------------------------------------------------------------ the two bases: tents, trucks and crates behind the lines, walls of sandbags on the sides
- for(const q of zones){const s=q.z0+q.z1>0?1:-1,zb=s>0?q.z1:q.z0,zf=s>0?q.z0:q.z1;for(const e of[-1,1]){const x=e>0?q.x1:q.x0;for(let i=0;i<4;i++)P('tent',x+e*(15+(i%2)*19),zb-s*(14+(i>>1)*22),e>0?0:Math.PI,{base:1});for(let i=0;i<4;i++)P(i%3?'truck2':'crates',x+e*12,zb-s*(62+i*13),Math.PI/2*e+r_(-.06,.06),{base:1});for(let i=0;i<5;i++)P('hesco',x+e*13,zf+s*(4+i*13.4),Math.PI/2,{base:1});P('nest',x+e*6,zf-s*5,s>0?Math.PI:0,{base:1});P('gun',x+e*20,zf+s*12,s>0?Math.PI:0,{base:1})}}
+ for(const q of zones){if(q.things){for(const[k,x,z,a]of q.things)P(k,x,z,a,{base:1});continue}const s=q.z0+q.z1>0?1:-1,zb=s>0?q.z1:q.z0,zf=s>0?q.z0:q.z1;for(const e of[-1,1]){const x=e>0?q.x1:q.x0;for(let i=0;i<4;i++)P('tent',x+e*(15+(i%2)*19),zb-s*(14+(i>>1)*22),e>0?0:Math.PI,{base:1});for(let i=0;i<4;i++)P(i%3?'truck2':'crates',x+e*12,zb-s*(62+i*13),Math.PI/2*e+r_(-.06,.06),{base:1});for(let i=0;i<5;i++)P('hesco',x+e*13,zf+s*(4+i*13.4),Math.PI/2,{base:1});P('nest',x+e*6,zf-s*5,s>0?Math.PI:0,{base:1});P('gun',x+e*20,zf+s*12,s>0?Math.PI:0,{base:1})}}
  const solid=(x,z,g)=>lots.some(b=>off(b,x,z)<g)||shells.some(s=>hyp(s.x-x,s.z-z)<s.r+g);
  const keep=props.filter(p=>Math.abs(p.x)<E-10&&Math.abs(p.z)<E-10&&!solid(p.x,p.z,p.k==='tree'||p.k==='lamp2'?1.5:2.6)&&(p.base||!zones.some(q=>off(q,p.x,p.z)<3))&&!(open&&Math.abs(p.x)<26)&&![...pits,...heaps].some(s=>hyp(s.x-p.x,s.z-p.z)<s.r*.7)&&!(canal.length&&wet(p.x,p.z)<26));
  return{towns,roads,lots,shells,props:keep,heaps,pits,parks,rails,canal,depth,wet,land,zones}}

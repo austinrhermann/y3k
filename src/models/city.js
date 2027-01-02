@@ -1,4 +1,4 @@
-import {Model,PAL,as,n3,h3,mc,mul,hex,rng} from './kit.js';import {T,tb,tp,bar,rubble,building,wm,WP,P_,carB,grit,DK,RU} from './world.js';import * as M from './mechs.js';import * as U from './units.js';import * as THREE from 'three';
+import {Model,PAL,as,n3,h3,mc,mul,hex,rng} from './kit.js';import {T,tb,tp,bar,rubble,building,wm,WP,P_,carB,grit,DK,RU} from './world.js';import * as M from './mechs.js';import * as U from './units.js';import {serv,arms,PADS,gunKit,chargeModel,cabinModel} from './base.js';import * as THREE from 'three';
 const {antenna,cannon,rotary}=M;const CW={wall:'#86837b',trim:'#5f5d58',int:'#77756d',a2:'#6b6963',b:'#8a877e',c:'#6d4a36'},CD_={wall:'#6f6e6b',trim:'#4d4c4a',int:'#6a6963',a2:'#5b5a56',b:'#77756e',c:'#6d4a36'};
 const fin=(m,o,w,d,h,k='slab')=>m.at([(o.a[0])+o.dx*d/2,o.y,(o.a[1])+o.dz*d/2],()=>tb(m,o.dx?d:w,h,o.dx?w:d,k,{y0:0}));
 const emplacement=(m,s=1)=>{m.cyl([[0,2.2*s],[1.0*s,2.0*s]],10,'a2');m.at([0,1.7*s,0],()=>{m.box(2.4*s,1.5*s,3.0*s,'g',{c:.4*s,tw:.8});m.mir(()=>m.at([.55*s,.1*s,1.2*s],[-14,0,0],()=>cannon(m,5*s,.2*s)))})};
@@ -35,7 +35,7 @@ export const hulk=()=>{const m=new Model('C8 WARSHIP WRECK',{...PAL.coil,a:'#4f5
 const pm=(n,p='turbine',o={})=>new Model(n,typeof p==='string'?PAL[p]:p,{atlas:256,cs:.5,...o});
 const BURN={a:'#3a3532',a2:'#2c2927',a3:'#45403b',b:'#38322e',c:'#3a2c25',f:'#1e1c1b',j:'#33302d',g:'#242322',e:'#201c1a',k:'#1c1e1f',rust:'#5e3c28',mud:'#3f3a34',cl:'#2f2b27',camo:0};
 export const wk_tank=as(U.ox,'WRECK TANK',BURN,{mil:1});
-export const D={
+export const D={serv,arms,
  teeth:()=>{const m=pm('D1 TANK TEETH');for(let i=0;i<5;i++)for(const z of[0,1.9])m.at([-4+i*2+(z?1:0),0,z],[0,i*17,0],()=>m.box(1.3,1.25,1.3,'b',{y0:0,tw:.4,td:.4}));return m.build()},
  hesco:()=>{const m=pm('D2 BLAST BARRIER');for(let i=0;i<4;i++)m.at([-3+i*2,0,(i%2)*.1],[0,(i*7)%5-2,0],()=>{m.box(1.95,2.1,1.6,'cl',{y0:0,c:.12,col:hex('#77705c')});m.box(1.99,.08,1.64,'g',{y0:1.0,c:.12})});m.at([-1,2.1,0],()=>m.box(1.95,1.0,1.5,'cl',{y0:0,c:.12,col:hex('#77705c')}));return m.build()},
  pod:()=>{const m=pm('D3 DROP POD','coil');m.at([0,-.5,0],[6,0,8],()=>{m.cyl([[0,.9],[1.4,2.0],[5.2,1.7],[6.4,1.0]],8,'a',{capB:'a2'});for(let i=0;i<4;i++)m.at([0,1.2,0],[0,i*90+45,0],()=>m.at([0,0,1.8],[-24,0,0],()=>m.ext([[0,-.6],[1.5,-1.2],[1.6,-.9],[.3,2.6],[0,2.6]],.4,'g')));m.at([0,2.8,1.85],()=>m.box(1.7,2.6,.2,'x'));m.at([0,.8,2.9],[80,0,0],()=>m.box(1.7,2.7,.18,'a2'))});for(let i=0;i<9;i++)m.at([Math.cos(i*.7)*2.8,.1,Math.sin(i*.7)*2.8],[i*31,i*57,i*23],()=>m.box(1.2,.5,.9,'b'));return m.build()},
@@ -67,3 +67,6 @@ export const D={
 };
 const lorry=(n,p,load)=>{const m=pm(n,{...WP(p)},{atlas:256});m.box(2.1,.35,7.6,'g',{y0:.72});m.at([0,1.02,2.85],()=>{m.box(2.35,2.0,1.75,'c',{y0:0,c:.16,td:.84,oz:-.1,front:'c'});m.at([0,1.35,.84],[-7,0,0],()=>m.box(1.95,.72,.06,'k'));m.mir(()=>{m.at([1.17,1.35,.05],()=>m.box(.05,.66,.95,'k'));m.at([.78,.45,.9],()=>m.box(.36,.24,.08,'b'))});m.at([0,.2,.95],()=>m.box(2.3,.32,.2,'g'))});load(m);m.mir(()=>{for(const z of[2.75,-1.7,-2.85])m.at([1.02,.52,z],()=>m.cyl([[-.17,.52],[.17,.52]],8,'t',{axis:'x',cap:'w'}))});return m.build()};
 export function ground2(){const m=new Model('GROUND2',WP(),{atlas:1024,ground:0,ao:1});const R=rng(8),W=15;for(let z=-13;z<4;z++){const Z=z*20;for(const s of[-1,0])tp(m,[[s*W,0,Z+20],[s*W+W,0,Z+20],[s*W+W,0,Z],[s*W,0,Z]],T('deck',R()<.24?1:s===0&&0?2:0,128));for(const s of[-1,1])for(let q=0;q<8;q++){const x0=s<0?-W-(q+1)*20:W+q*20;tp(m,[[x0,0,Z+20],[x0+20,0,Z+20],[x0+20,0,Z],[x0,0,Z]],T('ash',(q+z+20)%3,128))}}return m.build()}
+
+// things the painters have to know by name
+export const KIT={...PADS,...gunKit,charge:chargeModel,cabin:cabinModel};

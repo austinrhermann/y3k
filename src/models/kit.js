@@ -207,5 +207,5 @@ export class Model{
   for(const k in by){const[pn,gl]=k.split('|'),pv=this.piv[pn]||V(0,0,0),P=[],N=[],U=[];for(const f of by[k])for(const t of f.t)for(const i of t){const q=f.q[i],p=f.pt;P.push(q.x-pv.x,q.y-pv.y,q.z-pv.z);N.push(f.n.x,f.n.y,f.n.z);const tu=f.o.uv?f.o.uv[i][0]:(f.p[i][0]-f.x0)/f.w,tv=f.o.uv?f.o.uv[i][1]:(f.p[i][1]-f.y0)/f.h;U.push((p.x+tu*p.W)/(A*Q),(p.y+p.H-tv*p.H)/(A*Q))}
    const b=new THREE.BufferGeometry();b.setAttribute('position',new THREE.Float32BufferAttribute(P,3));b.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));b.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));
    const m=new THREE.Mesh(b,gl?glow:lit);m.name=pn+(gl?'_glow':'');m.position.copy(pv);m.castShadow=!gl;m.receiveShadow=!gl;g.add(m)}
-  g.userData={weapons:this.W,thr:this.T||[],glow:(this.pal.e||'#ffc060').slice(1),piv:this.piv,tris:this.tris,H,atlas:A,min,max,name:this.name};this.group=g;return g}
+  g.userData={weapons:this.W,thr:this.T||[],glow:(this.pal.e||'#ffc060').slice(1),piv:this.piv,tris:this.tris,H,atlas:A,min,max,name:this.name,...this.X};this.group=g;return g}
 }

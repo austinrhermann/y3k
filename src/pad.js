@@ -30,12 +30,12 @@ export class Pad{
  // only touches the page when something changed
  put(k,on,t,v,c=''){const q=on?`${t}|${v===undefined?'':Math.round(v*40)}|${c}`:'';if(this.last[k]===q)return;this.last[k]=q;const b=this.B[k];b.style.display=on?'':'none';if(!on)return;if(t!==undefined)b.firstChild.textContent=t;if(v!==undefined)b.style.setProperty('--v',Math.round(v*40)/40);b.classList.toggle('hot',c==='hot');b.classList.toggle('lost',c==='lost')}
  update(){const{G}=this,u=G.view==='pilot'&&!G.me.dead?G.me:null,free=G.view==='free';
-  for(let i=0;i<3;i++){const g=u&&!u.crit&&u.guns.find(g=>g.slot===i);if(!g){this.put('f'+i,false);continue}const v=g.hps?1-g.heat:g.sal?g.left?1:1-Math.max(0,g.cd)/g.rl:1-Math.max(0,Math.min(1,g.cd*g.rof));this.put('f'+i,true,g.name,g.out?0:Math.max(0,Math.min(1,v)),g.out?'lost':g.lock>0?'hot':'')}
-  this.put('jump',!!(free||u&&!u.crit&&(u.foot||u.jets)),free?'UP':u?.foot?'JET':'JUMP');this.put('boost',!!(free||u&&!u.crit),free?'FASTER':'BOOST',free||!u?1:u.fuel/100,u?.dry?'hot':'');this.put('zoom',!!u,'ZOOM');this.put('exit',!!(u&&!u.crit&&!(u.kneel&&u.rig.kn>.8)),u?.foot?(u.crouch?'STAND':'CROUCH'):u?.kneel?'STAND':'EXIT');
+  const cab=u?.cab;for(let i=0;i<3;i++){const g=u&&!u.crit&&(cab?i?null:cab.sel:u.guns.find(g=>g.slot===i));if(!g){this.put('f'+i,false);continue}const v=g.hps?1-g.heat:g.sal?g.left?1:1-Math.max(0,g.cd)/g.rl:1-Math.max(0,Math.min(1,g.cd*g.rof));this.put('f'+i,true,g.name,g.out?0:Math.max(0,Math.min(1,v)),g.out?'lost':g.lock>0?'hot':'')}
+  const sit=cab||u?.seat;this.put('jump',!!(free||u&&!u.crit&&!sit&&(u.foot||u.jets)),free?'UP':u?.foot?'JET':'JUMP');this.put('boost',!!(free||u&&!u.crit&&!sit),free?'FASTER':'BOOST',free||!u?1:u.fuel/100,u?.dry?'hot':'');this.put('zoom',!!u,'ZOOM');this.put('exit',!!(u&&!u.crit&&!sit&&!(u.kneel&&u.rig.kn>.8)),u?.foot?(u.crouch?'STAND':'CROUCH'):u?.kneel?'STAND':'EXIT');
   const r=G.mode==='range'&&u&&!u.foot;this.put('prev',!!r,'PREV');this.put('next',!!r,'NEXT');this.put('stop',true,'II');
   // the button in the middle is whatever makes sense right now
   let a='',f=null,b='',f2=null;if(G.over){a='RUN IT AGAIN';f=this.act.again;b='SETUP';f2=this.act.setup}
-  else if(u){if(u.crit){a='EJECT  '+u.crit.toFixed(1);f=()=>G.useKey()}else if(u.foot&&G.near){a='CLIMB IN  '+G.near.name;f=()=>G.useKey()}else if(u.kneel&&u.rig.kn>.8){a='CLIMB OUT';f=()=>G.useKey();b='STAND UP';f2=()=>u.kneel=false}}
+  else if(u){if(u.crit){a='EJECT  '+u.crit.toFixed(1);f=()=>G.useKey()}else if(u.cab){a='LEAVE THE GUN';f=()=>G.useKey()}else if(u.foot&&G.near){a=G.near.label;f=()=>G.useKey()}else if(u.kneel&&u.rig.kn>.8){a='CLIMB OUT';f=()=>G.useKey();b='STAND UP';f2=()=>u.kneel=false}}
   else if(G.view==='pilot'){a=G.mode==='range'?'GET BACK IN':G.left||'';f=()=>G.hop()}
   else{a=free?'':'NEXT UNIT';f=()=>G.hop();b=free?'BACK TO UNITS':'FREE CAMERA';f2=()=>{G.view=free?(G.cfg.pilot||G.mode==='range'?'pilot':'follow'):'free';G.camP=null}}
   this.doUse=f;this.doUse2=f2;this.put('use',!!a,a);this.put('use2',!!b,b)}
